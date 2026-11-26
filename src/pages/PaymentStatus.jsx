@@ -47,11 +47,11 @@ export function PaymentSuccess() {
               data.aed ||
               (plan === "premium"
                 ? isYearly
-                  ? "264.36"
-                  : "27.54"
+                  ? "240.00"
+                  : "25.00"
                 : isYearly
-                  ? "176.28"
-                  : "18.36");
+                  ? "144.00"
+                  : "15.00");
             const end = data.period_end
               ? formatDate(data.period_end, language)
               : isYearly

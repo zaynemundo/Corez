@@ -36,7 +36,7 @@ const PLANS = [
   {
     id: "standard",
     name: "pricing.plans.standard.name",
-    price: "18.36",
+    price: "15.00",
     currency: "AED",
     interval: "pricing.plans.intervalMonth",
     desc: "pricing.plans.standard.desc",
@@ -56,7 +56,7 @@ const PLANS = [
   {
     id: "premium",
     name: "pricing.plans.premium.name",
-    price: "27.54",
+    price: "25.00",
     currency: "AED",
     interval: "pricing.plans.intervalMonth",
     desc: "pricing.plans.premium.desc",
@@ -512,7 +512,7 @@ export default function Pricing() {
             const Icon = p.icon;
             const busy = payBusy === p.id;
             const yearlyPrice =
-              p.id === "free" ? "0" : p.id === "standard" ? "14.69" : "22.03"; // 20% off
+              p.id === "free" ? "0" : p.id === "standard" ? "12.00" : "20.00"; // 20% off
             const displayPrice = isYearlySelected ? yearlyPrice : p.price;
             return (
               <div
@@ -542,7 +542,7 @@ export default function Pricing() {
                 {billing === "yearly" && p.id !== "free" && (
                   <div className="pricing-billed-yearly">
                     {t("pricing.page.billedYearly", {
-                      amount: p.id === "standard" ? "176.28" : "264.36",
+                      amount: p.id === "standard" ? "144.00" : "240.00",
                     })}
                   </div>
                 )}

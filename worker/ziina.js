@@ -6,19 +6,19 @@ const MIN_FILS = 200; // 2 AED
 const CHECKOUT_HOSTS = new Set(["corez.pro", "www.corez.pro", "chat.corez.pro"]);
 const ziinaRateLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
 
-// Corez product pricing — Free (0), Standard 18.36 AED/mo or 176.28 AED/year (20% off), Premium 27.54 AED/mo or 264.36 AED/year
+// Corez product pricing — Free (0), Standard 15.00 AED/mo or 144.00 AED/year (20% off), Premium 25.00 AED/mo or 240.00 AED/year
 export const ZIINA_PLANS = {
   free: { amount: 0, label: "Free", aed: "0.00", interval: "forever" },
-  standard: { amount: 1836, label: "Standard", aed: "18.36", interval: "month" },
-  premium: { amount: 2754, label: "Premium", aed: "27.54", interval: "month" },
-  standard_yearly: { amount: 17628, label: "Standard", aed: "176.28", interval: "year" },
-  premium_yearly: { amount: 26436, label: "Premium", aed: "264.36", interval: "year" },
-  basic: { amount: 1836, label: "Standard", aed: "18.36", interval: "month" }, // alias
+  standard: { amount: 1500, label: "Standard", aed: "15.00", interval: "month" },
+  premium: { amount: 2500, label: "Premium", aed: "25.00", interval: "month" },
+  standard_yearly: { amount: 14400, label: "Standard", aed: "144.00", interval: "year" },
+  premium_yearly: { amount: 24000, label: "Premium", aed: "240.00", interval: "year" },
+  basic: { amount: 1500, label: "Standard", aed: "15.00", interval: "month" }, // alias
 };
 
 export const ZIINA_PLANS_YEARLY = {
-  standard: { amount: 17628, label: "Standard", aed: "176.28", interval: "year" },
-  premium: { amount: 26436, label: "Premium", aed: "264.36", interval: "year" },
+  standard: { amount: 14400, label: "Standard", aed: "144.00", interval: "year" },
+  premium: { amount: 24000, label: "Premium", aed: "240.00", interval: "year" },
 };
 
 /**
@@ -212,7 +212,7 @@ export async function handleZiina(request, env) {
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
 
-    // Plan shortcut: { plan: 'standard' | 'premium' } → fixed pricing (18.36 / 27.54 AED)
+    // Plan shortcut: { plan: 'standard' | 'premium' } → fixed pricing (15.00 / 25.00 AED)
     // Also accepts tier / product as alias, plus interval yearly for 20% off
     const planKey = body.plan || body.tier || body.product || body.package;
     const intervalRaw = String(body.interval || body.billing || body.billing_interval || "").trim().toLowerCase();
@@ -233,7 +233,7 @@ export async function handleZiina(request, env) {
         }
       } else if (k) {
         return jsonResponse(400, {
-          error: `Unknown plan '${planKey}'. Use 'standard' (18.36 AED) or 'premium' (27.54 AED).`,
+          error: `Unknown plan '${planKey}'. Use 'standard' (15.00 AED) or 'premium' (25.00 AED).`,
         });
       }
     }
@@ -278,7 +278,7 @@ export async function handleZiina(request, env) {
     if (!Number.isFinite(amount)) {
       return jsonResponse(400, {
         error:
-          'amount or plan is required. Use plan: "free" (0 AED), "standard" (1836 fils = 18.36 AED) or "premium" (2754 fils = 27.54 AED), or amount in fils (100 AED = 10000 fils). Minimum 200 fils (2 AED).',
+          'amount or plan is required. Use plan: "free" (0 AED), "standard" (1500 fils = 15.00 AED) or "premium" (2500 fils = 25.00 AED), or amount in fils (100 AED = 10000 fils). Minimum 200 fils (2 AED).',
       });
     }
     // If user passed AED value like 100 and we already multiplied? The above handles amount_aed, but if they pass amount=100 expecting AED, they'd get 100 fils which is below min. We detect likely AED vs fils: if amount < 200 and amount is integer and they passed amount without fils suffix, we could hint. But spec says fils, so enforce.

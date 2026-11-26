@@ -265,8 +265,8 @@ export const LEGAL_DOCUMENTS = {
         blocks: [
           { type: "ul", items: [
             "**Free** — 20 generations a month, 1 project, publishing with a small \"Made with Corez\" badge.",
-            "**Standard** — 18.36 AED per month (or 176.28 AED per year when billed yearly). 200 generations a month, 10 projects, badge-free publishing and a custom URL slug.",
-            "**Premium** — 27.54 AED per month (or 264.36 AED per year when billed yearly). Unlimited generations, unlimited projects, badge-free publishing, custom URL slug and priority support.",
+            "**Standard** — 15.00 AED per month (or 144.00 AED per year when billed yearly). 200 generations a month, 10 projects, badge-free publishing and a custom URL slug.",
+            "**Premium** — 25.00 AED per month (or 240.00 AED per year when billed yearly). Unlimited generations, unlimited projects, badge-free publishing, custom URL slug and priority support.",
             "Paid plans are billed in advance in United Arab Emirates Dirham through Ziina and renew automatically at the end of each period until you cancel.",
             "You can upgrade at any time, and the change takes effect immediately. Downgrades and cancellations take effect at the end of the period you have already paid for; you keep your current plan's features until then.",
             "Generations reset on your monthly cycle. Unused generations do not carry over and are not refundable. Usage limits exist to keep the Service available and are enforced by our systems.",
@@ -558,7 +558,7 @@ export const LEGAL_DOCUMENTS = {
         heading: "2. How billing works",
         blocks: [
           { type: "ul", items: [
-            "Paid plans are billed in advance in AED: Standard 18.36 AED per month (176.28 AED per year) and Premium 27.54 AED per month (264.36 AED per year).",
+            "Paid plans are billed in advance in AED: Standard 15.00 AED per month (144.00 AED per year) and Premium 25.00 AED per month (240.00 AED per year).",
             "Payments are processed by Ziina. Your payment method is charged at the start of each period and renews automatically until you cancel.",
             "The Free plan costs nothing and therefore has nothing to refund.",
             "Upgrades take effect immediately and are charged at the new rate. Downgrades and cancellation are scheduled for the end of the period you already paid for.",

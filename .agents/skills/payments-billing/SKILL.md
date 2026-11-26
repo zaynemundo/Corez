@@ -34,7 +34,7 @@ regression-tested; keep them fixed:
 |---|------|---------------|
 | 1 | `POST /api/auth/signup` accepted a client `plan` | Public signup created paid accounts. Signup must always create `free`; a requested paid plan returns `400 plan_requires_payment`. |
 | 2 | `POST /api/subscriptions/cancel` accepted a *higher* plan and, with no active period, activated it | Cancel must only ever move a plan **down**. Guarded by `isDowngrade()` / `PLAN_RANK`; anything else returns `400 not_a_downgrade`. |
-| 3 | `/verify` resolved the plan from a client `plan` hint and fell back to `"standard"` for any unmatched amount | Paying Ziina's 2 AED minimum bought the 18.36 AED plan. Derive the plan **only** from the amount Ziina reports as paid; unmatched grants free. |
+| 3 | `/verify` resolved the plan from a client `plan` hint and fell back to `"standard"` for any unmatched amount | Paying Ziina's 2 AED minimum bought the Standard plan. Derive the plan **only** from the amount Ziina reports as paid; unmatched grants free. |
 | 4 | `/verify` took `interval` from the request body | `interval=year` on a monthly payment bought 365 days. Derive the interval from the paid amount too. |
 
 A second round closed the boundaries around those amount checks. Keep these
@@ -84,13 +84,13 @@ Amounts are in **fils** (1 AED = 100 fils) and are unique per entry, which is
 what makes amount-derived plan resolution safe.
 
 ```
-free            0        standard        1836  (18.36 AED/month)
-premium         2754     standard_yearly 17628
-premium_yearly  26436    basic           1836  (alias of standard)
+free            0        standard        1500  (15.00 AED/month)
+premium         2500     standard_yearly 14400
+premium_yearly  24000    basic           1500  (alias of standard)
 ```
 
 The `basic` alias shares the standard amount, so `Object.entries(...).find()`
-resolves 1836 to `standard` (first match wins). Do not add a second alias with a
+resolves 1500 to `standard` (first match wins). Do not add a second alias with a
 duplicate amount without checking that ordering.
 
 ## Expiry semantics

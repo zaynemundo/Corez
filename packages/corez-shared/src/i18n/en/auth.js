@@ -82,6 +82,6 @@ export default {
     goToCorez: "Go to Corez",
     refresh: "Refresh",
     footerNote:
-      "Standard 18.36 AED / month • Premium 27.54 AED / month • Billed monthly via Ziina • Cancel anytime",
+      "Standard 15.00 AED / month • Premium 25.00 AED / month • Billed monthly via Ziina • Cancel anytime",
   },
 };

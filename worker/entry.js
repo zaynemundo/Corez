@@ -194,7 +194,7 @@ export default {
       if (ziinaRes) return withDirectAiCors(ziinaRes);
     }
 
-    // Subscriptions — monthly recurring (Free / Standard 18.36 AED / Premium 27.54 AED)
+    // Subscriptions — monthly recurring (Free / Standard 15.00 AED / Premium 25.00 AED)
     if (url.pathname.startsWith("/api/subscriptions")) {
       const subRes = await handleSubscriptions(request, env);
       if (subRes) return withDirectAiCors(subRes);

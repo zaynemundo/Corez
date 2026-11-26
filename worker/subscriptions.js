@@ -188,11 +188,11 @@ export async function handleSubscriptions(request, env) {
         {
           id: "standard",
           name: "Standard",
-          price: "18.36 AED",
-          amount: 1836,
+          price: "15.00 AED",
+          amount: 1500,
           interval: "month",
           currency: "AED",
-          fils: 1836,
+          fils: 1500,
           features: [
             "More builds & publish",
             "Priority queue",
@@ -203,11 +203,11 @@ export async function handleSubscriptions(request, env) {
         {
           id: "premium",
           name: "Premium",
-          price: "27.54 AED",
-          amount: 2754,
+          price: "25.00 AED",
+          amount: 2500,
           interval: "month",
           currency: "AED",
-          fils: 2754,
+          fils: 2500,
           features: ["Unlimited builds", "Priority support", "Early features"],
           popular: false,
         },
@@ -233,7 +233,7 @@ export async function handleSubscriptions(request, env) {
     if (!plan)
       return jsonResponse(400, {
         error:
-          "Invalid plan. Use free, standard (18.36 AED/month) or premium (27.54 AED/month)",
+          "Invalid plan. Use free, standard (15.00 AED/month) or premium (25.00 AED/month)",
       });
 
     if (plan === "free") {

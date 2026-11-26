@@ -52,7 +52,7 @@ function completedPayment(overrides = {}) {
   return {
     id: 'pi_test',
     status: 'completed',
-    amount: 1836,
+    amount: 1500,
     currency_code: 'AED',
     ...overrides,
   };
@@ -103,7 +103,7 @@ describe('payment verification boundaries', () => {
       );
 
       expect(res.status).toBe(200);
-      expect(captured.amount).toBe(1836);
+      expect(captured.amount).toBe(1500);
       expect(captured.test).toBeUndefined();
 
       const rows = await getRows(
@@ -133,7 +133,7 @@ describe('payment verification boundaries', () => {
       const res = await handleZiina(request, { ZIINA_API_KEY: 'test-key' });
 
       expect(res.status).toBe(200);
-      expect(captured.amount).toBe(1836);
+      expect(captured.amount).toBe(1500);
       expect(captured.test).toBeUndefined();
     });
 
@@ -156,7 +156,7 @@ describe('payment verification boundaries', () => {
       const request = new Request('https://corez.pro/api/ziina/payment_intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: 1836 }),
+        body: JSON.stringify({ amount: 1500 }),
       });
 
       const res = await handleZiina(request, { ZIINA_API_KEY: 'test-key' });
@@ -224,7 +224,7 @@ describe('payment verification boundaries', () => {
     it("refuses another account's payment id", async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { user_id: 'alice', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_alice' },
+          { user_id: 'alice', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_alice' },
         ],
       });
       mockZiina(({ method }) =>
@@ -245,7 +245,7 @@ describe('payment verification boundaries', () => {
   describe('currency and test-payment entitlements', () => {
     it('rejects a completed payment in a foreign currency', async () => {
       const { DB, env } = await createSubscriptionEnv({
-        subscriptions: [{ plan: 'standard', amount: 1836, ziina_payment_id: 'pi_usd' }],
+        subscriptions: [{ plan: 'standard', amount: 1500, ziina_payment_id: 'pi_usd' }],
       });
       mockZiina(({ method }) =>
         method === 'GET'
@@ -265,7 +265,7 @@ describe('payment verification boundaries', () => {
 
     it('rejects a Ziina-flagged test payment on a live deployment', async () => {
       const { DB, env } = await createSubscriptionEnv({
-        subscriptions: [{ plan: 'standard', amount: 1836, ziina_payment_id: 'pi_testpay' }],
+        subscriptions: [{ plan: 'standard', amount: 1500, ziina_payment_id: 'pi_testpay' }],
       });
       mockZiina(({ method }) =>
         method === 'GET'
@@ -285,7 +285,7 @@ describe('payment verification boundaries', () => {
     it('rejects a locally-recorded test checkout even when Ziina omits the flag', async () => {
       const live = await createSubscriptionEnv({
         subscriptions: [
-          { plan: 'standard', amount: 1836, ziina_payment_id: 'pi_local_test', test_mode: 1 },
+          { plan: 'standard', amount: 1500, ziina_payment_id: 'pi_local_test', test_mode: 1 },
         ],
       });
       mockZiina(({ method }) =>
@@ -303,7 +303,7 @@ describe('payment verification boundaries', () => {
     it('honours a deployment in test mode', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { plan: 'standard', amount: 1836, ziina_payment_id: 'pi_dev_test', test_mode: 1 },
+          { plan: 'standard', amount: 1500, ziina_payment_id: 'pi_dev_test', test_mode: 1 },
         ],
         env: { ZIINA_TEST_MODE: 'true' },
       });
@@ -327,7 +327,7 @@ describe('payment verification boundaries', () => {
     it('replays the original period for a repeated verification', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { id: 'sub_pending', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_once' },
+          { id: 'sub_pending', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_once' },
         ],
       });
       mockZiina(({ method }) =>
@@ -372,7 +372,7 @@ describe('payment verification boundaries', () => {
     it('reports failure, releases the claim, and retries cleanly when the activation transaction fails', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { id: 'sub_pending', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_fail' },
+          { id: 'sub_pending', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_fail' },
         ],
       });
       mockZiina(({ method }) =>
@@ -408,7 +408,7 @@ describe('payment verification boundaries', () => {
     it('settles a completed checkout resume through the ledger', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { id: 'sub_pending', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_resume' },
+          { id: 'sub_pending', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_resume' },
         ],
       });
       mockZiina(({ method }) =>
@@ -431,7 +431,7 @@ describe('payment verification boundaries', () => {
     it('reconciles a completed pending checkout once and replays the same period', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { id: 'sub_pending', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_rec' },
+          { id: 'sub_pending', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_rec' },
         ],
       });
       mockZiina(({ method }) =>
@@ -461,7 +461,7 @@ describe('payment verification boundaries', () => {
     it('survives pending status checks and still activates exactly once when completed', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { id: 'sub_pending', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_slow' },
+          { id: 'sub_pending', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_slow' },
         ],
       });
       let ziinaStatus = 'requires_user_action';
@@ -470,7 +470,7 @@ describe('payment verification boundaries', () => {
           ? jsonResponse({
               id: 'pi_slow',
               status: ziinaStatus,
-              amount: 1836,
+              amount: 1500,
               currency_code: 'AED',
             })
           : jsonResponse({}, 500),
@@ -522,18 +522,18 @@ describe('payment verification boundaries', () => {
     it('keeps both checkouts attributable when one of two pending checkouts settles', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { id: 'sub_A', plan: 'standard', amount: 1836, ziina_payment_id: 'pi_A' },
-          { id: 'sub_B', plan: 'premium', amount: 2754, ziina_payment_id: 'pi_B' },
+          { id: 'sub_A', plan: 'standard', amount: 1500, ziina_payment_id: 'pi_A' },
+          { id: 'sub_B', plan: 'premium', amount: 2500, ziina_payment_id: 'pi_B' },
         ],
       });
       let statusA = 'requires_user_action';
       let statusB = 'requires_user_action';
       mockZiina(({ url }) => {
         if (url.includes('pi_A')) {
-          return jsonResponse({ id: 'pi_A', status: statusA, amount: 1836, currency_code: 'AED' });
+          return jsonResponse({ id: 'pi_A', status: statusA, amount: 1500, currency_code: 'AED' });
         }
         if (url.includes('pi_B')) {
-          return jsonResponse({ id: 'pi_B', status: statusB, amount: 2754, currency_code: 'AED' });
+          return jsonResponse({ id: 'pi_B', status: statusB, amount: 2500, currency_code: 'AED' });
         }
         return jsonResponse({ message: 'unexpected' }, 500);
       });
@@ -582,7 +582,7 @@ describe('payment verification boundaries', () => {
     it('keeps a completed payment that cannot buy an entitlement for review', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { plan: 'standard', amount: 1836, ziina_payment_id: 'pi_refused', test_mode: 1 },
+          { plan: 'standard', amount: 1500, ziina_payment_id: 'pi_refused', test_mode: 1 },
         ],
       });
       mockZiina(({ method }) =>
@@ -602,7 +602,7 @@ describe('payment verification boundaries', () => {
 
     it('drops only checkouts that have no payment id at all', async () => {
       const { DB, env } = await createSubscriptionEnv({
-        subscriptions: [{ plan: 'standard', amount: 1836, ziina_payment_id: null }],
+        subscriptions: [{ plan: 'standard', amount: 1500, ziina_payment_id: null }],
       });
       mockZiina(() => jsonResponse({}, 500));
 
@@ -614,7 +614,7 @@ describe('payment verification boundaries', () => {
     it('keeps the abandoned checkout as ownership proof and settles a late completion', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { plan: 'standard', amount: 1836, ziina_payment_id: 'pi_late' },
+          { plan: 'standard', amount: 1500, ziina_payment_id: 'pi_late' },
         ],
       });
       // The payment is still unfinished when the user walks away from it.
@@ -624,7 +624,7 @@ describe('payment verification boundaries', () => {
           ? jsonResponse({
               id: 'pi_late',
               status: ziinaStatus,
-              amount: 1836,
+              amount: 1500,
               currency_code: 'AED',
             })
           : jsonResponse({}, 500),
@@ -676,7 +676,7 @@ describe('payment verification boundaries', () => {
     it('marks the checkout abandoned even when Ziina cannot be reached, and says so', async () => {
       const { DB, env } = await createSubscriptionEnv({
         subscriptions: [
-          { plan: 'standard', amount: 1836, ziina_payment_id: 'pi_offline' },
+          { plan: 'standard', amount: 1500, ziina_payment_id: 'pi_offline' },
         ],
       });
       // Ziina is unreachable: "not confirmed" must never be reported as
@@ -712,7 +712,7 @@ describe('payment verification boundaries', () => {
         subscriptions: [
           {
             plan: 'standard',
-            amount: 1836,
+            amount: 1500,
             ziina_payment_id: 'pi_reconcile',
             abandoned_at: Date.now(),
           },
@@ -744,10 +744,10 @@ describe('payment verification boundaries', () => {
 
   describe('amount-derived grants (retained)', () => {
     it('resolves every price and no other amount', () => {
-      expect(derivePlanFromAmount(1836)).toMatchObject({ plan: 'standard', interval: 'month' });
-      expect(derivePlanFromAmount(2754)).toMatchObject({ plan: 'premium', interval: 'month' });
-      expect(derivePlanFromAmount(17628)).toMatchObject({ plan: 'standard', interval: 'year' });
-      expect(derivePlanFromAmount(26436)).toMatchObject({ plan: 'premium', interval: 'year' });
+      expect(derivePlanFromAmount(1500)).toMatchObject({ plan: 'standard', interval: 'month' });
+      expect(derivePlanFromAmount(2500)).toMatchObject({ plan: 'premium', interval: 'month' });
+      expect(derivePlanFromAmount(14400)).toMatchObject({ plan: 'standard', interval: 'year' });
+      expect(derivePlanFromAmount(24000)).toMatchObject({ plan: 'premium', interval: 'year' });
       expect(derivePlanFromAmount(200)).toMatchObject({ plan: 'free', interval: 'month' });
       expect(derivePlanFromAmount(0)).toMatchObject({ plan: 'free', interval: 'month' });
     });

@@ -152,7 +152,7 @@ describe('plan escalation guards', () => {
      */
     async function verifyCompleted({
       amount,
-      local = { plan: 'standard', amount: 1836 },
+      local = { plan: 'standard', amount: 1500 },
       body = {},
       env = {},
     } = {}) {
@@ -180,10 +180,10 @@ describe('plan escalation guards', () => {
     it('grants only what the paid amount buys — an underpayment cannot upgrade', async () => {
       // 200 fils is Ziina's 2 AED minimum, well below every plan price. The old
       // code fell through to "standard" for any unmatched amount, so this paid
-      // 18.36 AED worth of plan for 2 AED.
+      // 15.00 AED worth of plan for 2 AED.
       const { res, body } = await verifyCompleted({
         amount: 200,
-        local: { plan: 'standard', amount: 1836 },
+        local: { plan: 'standard', amount: 1500 },
       });
       expect(res.status).toBe(200);
       expect(body.plan).toBe('free');
@@ -191,8 +191,8 @@ describe('plan escalation guards', () => {
 
     it('does not let a plan hint raise the plan above the amount paid', async () => {
       const { body } = await verifyCompleted({
-        amount: 1836, // standard price
-        local: { plan: 'standard', amount: 1836 },
+        amount: 1500, // standard price
+        local: { plan: 'standard', amount: 1500 },
         body: { plan: 'premium' },
       });
       expect(body.plan).toBe('standard');
@@ -200,15 +200,15 @@ describe('plan escalation guards', () => {
 
     it('derives standard and premium from their monthly amounts', async () => {
       const standard = await verifyCompleted({
-        amount: 1836,
-        local: { plan: 'standard', amount: 1836 },
+        amount: 1500,
+        local: { plan: 'standard', amount: 1500 },
       });
       expect(standard.body.plan).toBe('standard');
       expect(standard.body.interval).toBe('month');
 
       const premium = await verifyCompleted({
-        amount: 2754,
-        local: { plan: 'premium', amount: 2754 },
+        amount: 2500,
+        local: { plan: 'premium', amount: 2500 },
       });
       expect(premium.body.plan).toBe('premium');
       expect(premium.body.interval).toBe('month');
@@ -216,15 +216,15 @@ describe('plan escalation guards', () => {
 
     it('derives the yearly interval from the yearly amount', async () => {
       const standardYearly = await verifyCompleted({
-        amount: 17628,
-        local: { plan: 'standard', amount: 17628 },
+        amount: 14400,
+        local: { plan: 'standard', amount: 14400 },
       });
       expect(standardYearly.body.plan).toBe('standard');
       expect(standardYearly.body.interval).toBe('year');
 
       const premiumYearly = await verifyCompleted({
-        amount: 26436,
-        local: { plan: 'premium', amount: 26436 },
+        amount: 24000,
+        local: { plan: 'premium', amount: 24000 },
       });
       expect(premiumYearly.body.plan).toBe('premium');
       expect(premiumYearly.body.interval).toBe('year');
@@ -232,8 +232,8 @@ describe('plan escalation guards', () => {
 
     it('does not let interval=year stretch a monthly payment into a year', async () => {
       const { body } = await verifyCompleted({
-        amount: 1836, // one month of Standard
-        local: { plan: 'standard', amount: 1836 },
+        amount: 1500, // one month of Standard
+        local: { plan: 'standard', amount: 1500 },
         body: { interval: 'year' },
       });
       expect(body.plan).toBe('standard');
