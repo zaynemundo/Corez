@@ -12,13 +12,8 @@ import {
 } from "../services/assistantService.js";
 import "./Assistant.css";
 
-// The Assistant is text-only: no uploads, no project selector, no memory
-// chrome. It reads the account's active project from the server and looks like
-// a normal conversation.
-const NO_ATTACHMENTS = [];
-
-// Literal keys, not a template: the dictionary coverage test is static and
-// must be able to see every string the screen can render.
+// The Assistant is text-only plus attachments: it reads the account's active
+// project from the server and looks like a normal conversation.
 const EXAMPLE_KEYS = [
   "common.assistant.example1",
   "common.assistant.example2",
@@ -42,6 +37,9 @@ function normalizeServerMessage(message, fallback) {
     role: message.role === "assistant" ? "assistant" : "user",
     content:
       typeof message.content === "string" ? message.content : fallback.content,
+    attachments: Array.isArray(message.attachments)
+      ? message.attachments
+      : fallback.attachments || [],
     createdAt: message.createdAt || fallback.createdAt,
   };
 }
@@ -61,6 +59,7 @@ export default function Assistant() {
   const [messagesLoading, setMessagesLoading] = useState(true);
   const [error, setError] = useState("");
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [streamingAnswer, setStreamingAnswer] = useState("");
   const abortRef = useRef(null);
@@ -140,9 +139,23 @@ export default function Assistant() {
     abortRef.current?.abort();
   };
 
-  const handleSend = async (text) => {
-    const query = String(text || "").trim();
-    if (!query || loading || !stateLoaded) return;
+  const handleSend = async (text, filesArg = []) => {
+    const typed = String(text || "").trim();
+    const files = Array.isArray(filesArg) ? filesArg : [];
+    if ((!typed && files.length === 0) || loading || !stateLoaded) return;
+    const query = typed || "Describe the attached image(s).";
+    const displayFiles = files.map(
+      ({ id, name, type, size, thumb, assetUrl, assetKey, content }) => ({
+        ...(id ? { id } : {}),
+        name,
+        type,
+        size,
+        ...(thumb ? { thumb } : {}),
+        ...(assetUrl ? { assetUrl } : {}),
+        ...(assetKey ? { assetKey } : {}),
+        ...(content ? { content } : {}),
+      }),
+    );
     const tempId = `assistant-pending-${Date.now()}`;
     const createdAt = new Date().toISOString();
     const thread = messages;
@@ -155,6 +168,7 @@ export default function Assistant() {
         id: tempId,
         role: "user",
         content: query,
+        attachments: displayFiles,
         createdAt,
       },
     ]);
@@ -167,6 +181,7 @@ export default function Assistant() {
         query,
         projectId,
         messages: thread,
+        attachments: files,
         signal: handle.signal,
         onDelta: (delta) => setStreamingAnswer((prev) => prev + delta),
       });
@@ -174,6 +189,7 @@ export default function Assistant() {
         id: `${tempId}-user`,
         role: "user",
         content: query,
+        attachments: displayFiles,
         createdAt,
       });
       const nextAssistant = normalizeServerMessage(result.assistantMessage, {
@@ -192,7 +208,8 @@ export default function Assistant() {
         setMessages((previous) =>
           previous.filter((message) => message.id !== tempId),
         );
-        setInput(query);
+        setInput(typed);
+        setAttachments(files);
       } else {
         setMessages((previous) =>
           previous.filter((message) => message.id !== tempId),
@@ -275,6 +292,7 @@ export default function Assistant() {
                   message={{
                     role: message.role,
                     content: message.content,
+                    attachments: message.attachments || [],
                   }}
                   readOnly
                 />
@@ -310,9 +328,8 @@ export default function Assistant() {
             onStopMessage={handleStop}
             isStreaming={loading}
             textareaRef={inputRef}
-            attachments={NO_ATTACHMENTS}
-            setAttachments={() => {}}
-            attachmentsEnabled={false}
+            attachments={attachments}
+            setAttachments={setAttachments}
             commandSuggestions={false}
             variant={messages.length === 0 ? "hero" : "composer"}
             placeholder={t("common.assistant.composerPlaceholder")}

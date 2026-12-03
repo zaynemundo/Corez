@@ -6,8 +6,50 @@
 // raised as an AssistantApiError carrying the HTTP status so the screen can
 // show an honest inline message for 401/403/5xx instead of crashing.
 import { generateAIResponse } from "./aiService.js";
+import { formatBytes } from "../utils/fileAttachmentUtils.js";
 
 const API_BASE = "/api/assistant";
+
+function buildAttachmentPrompt(attachments) {
+  if (!Array.isArray(attachments) || attachments.length === 0) return "";
+  const sections = attachments.map((attachment) => {
+    const meta = `- ${attachment.name} (${attachment.type || "unknown type"}, ${formatBytes(attachment.size)})`;
+    if (typeof attachment.content === "string" && attachment.content.trim()) {
+      return `${meta}\n  --- file content ---\n${attachment.content}\n  --- end of file ---`;
+    }
+    return meta;
+  });
+  return `\n\n[Attached files]\n${sections.join("\n")}\n`;
+}
+
+function displayAttachments(attachments) {
+  return (Array.isArray(attachments) ? attachments : []).map(
+    ({ id, name, type, size, thumb, assetUrl, assetKey, content }) => ({
+      ...(id ? { id } : {}),
+      name,
+      type,
+      size,
+      ...(thumb ? { thumb } : {}),
+      ...(assetUrl ? { assetUrl } : {}),
+      ...(assetKey ? { assetKey } : {}),
+      ...(content ? { content } : {}),
+    }),
+  );
+}
+
+function apiAttachments(attachments) {
+  return (Array.isArray(attachments) ? attachments : []).map(
+    ({ name, type, size, thumb, content, assetUrl, assetKey }) => ({
+      name,
+      type,
+      size,
+      thumb,
+      content,
+      assetUrl,
+      assetKey,
+    }),
+  );
+}
 
 export class AssistantApiError extends Error {
   constructor(message, status, data) {
@@ -134,13 +176,15 @@ export function buildAssistantHistory(messages, limit = 20) {
       (message) =>
         message &&
         (message.role === "user" || message.role === "assistant") &&
-        typeof message.content === "string" &&
-        message.content.trim(),
+        (typeof message.content === "string" || Array.isArray(message.attachments)),
     )
     .slice(-limit)
     .map((message) => ({
       role: message.role,
-      content: message.content,
+      content: typeof message.content === "string" ? message.content : "",
+      ...(Array.isArray(message.attachments) && message.attachments.length
+        ? { attachments: apiAttachments(message.attachments) }
+        : {}),
     }));
 }
 
@@ -164,11 +208,21 @@ export async function askAssistant({
   query,
   projectId = null,
   messages = [],
+  attachments = [],
   signal = null,
   onDelta = null,
 } = {}) {
-  const prompt = String(query || "").trim();
-  if (!prompt) throw new Error("An assistant prompt is required.");
+  const typed = String(query || "").trim();
+  const files = Array.isArray(attachments) ? attachments : [];
+  if (!typed && files.length === 0) {
+    throw new Error("An assistant prompt is required.");
+  }
+  // An image-only turn still needs a textual instruction for the model; the
+  // attachment metadata and pixels travel alongside this prompt.
+  const prompt = typed || "Describe the attached image(s).";
+  const apiPrompt = `${prompt}${buildAttachmentPrompt(files)}`.trim();
+  const apiFiles = apiAttachments(files);
+  const displayFiles = displayAttachments(files);
 
   const contextResult = await fetchAssistantContext({
     query: prompt,
@@ -180,16 +234,27 @@ export async function askAssistant({
       ? contextResult.context
       : "";
 
+  const modelHistory = buildAssistantHistory(messages);
+  modelHistory.push({
+    role: "user",
+    content: apiPrompt,
+    ...(apiFiles.length ? { attachments: apiFiles } : {}),
+  });
+
   const response = await generateAIResponse(
-    prompt,
-    buildAssistantHistory(messages),
+    apiPrompt,
+    modelHistory,
     signal,
     onDelta,
     null,
     null,
     {},
     null,
-    { assistantContext, rawPrompt: prompt },
+    {
+      assistantContext,
+      rawPrompt: prompt,
+      ...(files.length ? { attachments: files } : {}),
+    },
   );
   const answer = answerText(response);
   const sources = Array.isArray(contextResult?.sources)
@@ -197,7 +262,12 @@ export async function askAssistant({
     : [];
 
   const userResult = await postAssistantMessage(
-    { projectId, role: "user", content: prompt },
+    {
+      projectId,
+      role: "user",
+      content: prompt,
+      ...(displayFiles.length ? { attachments: displayFiles } : {}),
+    },
     { signal },
   );
   const assistantResult = await postAssistantMessage(
@@ -209,6 +279,7 @@ export async function askAssistant({
     answer,
     context: assistantContext,
     sources,
+    attachments: displayFiles,
     memoryEnabled: contextResult?.memoryEnabled === true,
     activeProjectId:
       contextResult?.activeProjectId !== undefined

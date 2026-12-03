@@ -190,6 +190,17 @@ export async function ensureAssistantTables(env) {
     for (const sql of ASSISTANT_SCHEMA.indexes) {
       await env.DB.prepare(sql).run();
     }
+    // Attachment support was added after the first deployments; the column is
+    // created for fresh tables above and added once for existing ones.
+    try {
+      await env.DB.prepare(
+        "ALTER TABLE assistant_messages ADD COLUMN attachments TEXT",
+      ).run();
+    } catch (error) {
+      if (!/duplicate column/i.test(String(error?.message || error))) {
+        console.warn("assistant_messages migration skipped:", safeErrorDetail(error));
+      }
+    }
     return true;
   } catch (error) {
     console.warn("ensureAssistantTables failed:", safeErrorDetail(error));
@@ -1127,7 +1138,7 @@ async function listMemoriesForUi(env, userId, projectId) {
 async function readThreadMessages(env, userId, projectId) {
   try {
     const result = await env.DB.prepare(
-      `SELECT id, role, content, sources, created_at
+      `SELECT id, role, content, sources, attachments, created_at
        FROM assistant_messages
        WHERE user_id = ? AND project_id IS ?
        ORDER BY created_at ASC, id ASC
@@ -1137,16 +1148,23 @@ async function readThreadMessages(env, userId, projectId) {
       .all();
     return (result?.results || []).map((row) => {
       let sources;
+      let attachments;
       try {
         sources = row.sources ? JSON.parse(row.sources) : [];
       } catch {
         sources = [];
+      }
+      try {
+        attachments = row.attachments ? JSON.parse(row.attachments) : [];
+      } catch {
+        attachments = [];
       }
       return {
         id: row.id,
         role: row.role,
         content: row.content,
         sources: Array.isArray(sources) ? sources.slice(0, 20) : [],
+        attachments: Array.isArray(attachments) ? attachments.slice(0, 12) : [],
         createdAt: Number(row.created_at) || 0,
       };
     });
@@ -1172,11 +1190,56 @@ function sanitizeSources(value) {
     .filter((source) => source.chatId || source.messageId || source.text);
 }
 
+function sanitizeAttachments(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(0, 12)
+    .map((attachment) => {
+      if (!attachment || typeof attachment !== "object") return null;
+      const name =
+        typeof attachment.name === "string"
+          ? attachment.name.slice(0, 200)
+          : "attachment";
+      const type =
+        typeof attachment.type === "string"
+          ? attachment.type.slice(0, 120)
+          : "application/octet-stream";
+      const size = Math.max(0, Math.min(12 * 1024 * 1024, Number(attachment.size) || 0));
+      const thumb =
+        typeof attachment.thumb === "string"
+          ? attachment.thumb.slice(0, 2_500_000)
+          : undefined;
+      const assetUrl =
+        typeof attachment.assetUrl === "string"
+          ? attachment.assetUrl.slice(0, 2_000)
+          : undefined;
+      const assetKey =
+        typeof attachment.assetKey === "string"
+          ? attachment.assetKey.slice(0, 500)
+          : undefined;
+      const content =
+        typeof attachment.content === "string"
+          ? attachment.content.slice(0, 200_000)
+          : undefined;
+      return {
+        name,
+        type,
+        size,
+        ...(thumb ? { thumb } : {}),
+        ...(assetUrl ? { assetUrl } : {}),
+        ...(assetKey ? { assetKey } : {}),
+        ...(content ? { content } : {}),
+      };
+    })
+    .filter(Boolean);
+}
+
 async function appendThreadMessage(env, userId, projectId, body) {
   const role = body?.role === "assistant" ? "assistant" : "user";
   const content = clampText(body?.content, ASSISTANT_MAX_THREAD_CHARS);
-  if (!content) {
-    const error = new Error("Message content is required.");
+  const attachments = sanitizeAttachments(body?.attachments);
+  if (!content && attachments.length === 0) {
+    const error = new Error("Message content or attachments are required.");
     error.status = 400;
     throw error;
   }
@@ -1184,8 +1247,9 @@ async function appendThreadMessage(env, userId, projectId, body) {
   const createdAt = Date.now();
   const sources = sanitizeSources(body?.sources);
   await env.DB.prepare(
-    `INSERT INTO assistant_messages (id, user_id, project_id, role, content, sources, created_at)
-     VALUES (?,?,?,?,?,?,?)`,
+    `INSERT INTO assistant_messages
+     (id, user_id, project_id, role, content, sources, attachments, created_at)
+     VALUES (?,?,?,?,?,?,?,?)`,
   )
     .bind(
       id,
@@ -1194,10 +1258,11 @@ async function appendThreadMessage(env, userId, projectId, body) {
       role,
       content,
       sources.length ? JSON.stringify(sources) : null,
+      attachments.length ? JSON.stringify(attachments) : null,
       createdAt,
     )
     .run();
-  return { id, role, content, sources, createdAt };
+  return { id, role, content, sources, attachments, createdAt };
 }
 
 function parseProjectIdFromUrl(url) {
@@ -1307,7 +1372,7 @@ export async function handleAssistant(request, env) {
     }
 
     if (path === "/api/assistant/messages" && method === "POST") {
-      const body = await readBoundedJson(request, 512 * 1024);
+      const body = await readBoundedJson(request, 12 * 1024 * 1024);
       const projectId = body?.projectId ? String(body.projectId) : null;
       if (projectId && !/^[A-Za-z0-9_-]{3,64}$/.test(projectId)) {
         return jsonResponse(400, { error: "Invalid project id." });

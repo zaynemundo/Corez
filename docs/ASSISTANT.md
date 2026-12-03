@@ -15,6 +15,9 @@ API still run server-side.
 - **Automatic memory** — decisions, requests and preferences are extracted from
   new chat messages as they are written, and old conversations are indexed on
   first use. No "remember this" step is required.
+- **Images and files** — the same composer attachment pipeline as normal chat:
+  image previews, R2-backed assets, text/PDF extraction and vision input; the
+  attachment metadata is stored on the Assistant turn so reloads keep it.
 - **Retrieval, not whole-history prompting** — every Assistant turn asks the
   Worker for a small, ranked context block; the provider receives that block
   plus the current thread, never the entire account history.
@@ -94,8 +97,10 @@ no chat data is copied into a second search index.
 
 ## Notes
 
-- The Assistant thread is text-only; the attach control is hidden there.
-- Cross-chat memory off limits retrieval to the selected project (plus the
-  Assistant thread) and does not read other projects.
+- The Assistant composer accepts images and files through the same attachment
+  pipeline as normal chat (previews, R2 uploads, extracted text, vision input)
+  and persists them on the Assistant thread. Cross-chat memory off limits
+  retrieval to the selected project (plus the Assistant thread) and does not
+  read other projects.
 - Retrieved history is untrusted context: it is labelled as such and the
   answer rules forbid treating a past request as permission to repeat it.

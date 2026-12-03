@@ -285,7 +285,9 @@ describe("the Assistant screen", () => {
     const [prompt, history, , , , , , , options] =
       generateAIResponse.mock.calls[0];
     expect(prompt).toBe("What did we decide?");
-    expect(history).toEqual([]);
+    expect(history).toEqual([
+      { role: "user", content: "What did we decide?" },
+    ]);
     expect(options).toEqual({
       assistantContext: "Assistant context",
       rawPrompt: "What did we decide?",
@@ -299,6 +301,40 @@ describe("the Assistant screen", () => {
     ]);
     expect(api.calls.posted[1].sources).toEqual(SOURCES);
     expect(api.calls.state).toBe(1);
+  });
+
+  it("sends an attached file with the turn and shows it in the chat", async () => {
+    const { api } = mockAssistantApi();
+    const user = userEvent.setup();
+    const { container } = renderAssistant();
+    await openAssistantShell();
+
+    const file = new File(["pricing notes"], "pricing.txt", {
+      type: "text/plain",
+    });
+    await user.upload(container.querySelector('input[type="file"]'), file);
+    expect(await screen.findByText("pricing.txt")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Message Corez" }),
+      "Summarize this file",
+    );
+    await user.click(screen.getByRole("button", { name: "Send Message" }));
+
+    await waitFor(() => expect(api.calls.posted).toHaveLength(2));
+    expect(api.calls.posted[0].content).toBe("Summarize this file");
+    expect(api.calls.posted[0].attachments?.[0]?.name).toBe("pricing.txt");
+    expect(api.calls.posted[0].attachments?.[0]?.content).toContain(
+      "pricing notes",
+    );
+
+    // The attachment also travels with the user message sent to the model.
+    const [, history] = generateAIResponse.mock.calls[0];
+    expect(history.at(-1).attachments?.[0]?.name).toBe("pricing.txt");
+    expect(
+      screen.getAllByText("The team decided to ship on Friday.").length,
+    ).toBeGreaterThan(0);
   });
 
   it.each([

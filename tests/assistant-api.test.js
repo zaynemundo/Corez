@@ -481,8 +481,16 @@ describe('Corez Assistant memory API', () => {
       body: {
         projectId: project.id,
         role: 'user',
-        content: 'What did we decide about pricing?',
+        content: 'What is in this screenshot?',
         sources: [],
+        attachments: [
+          {
+            name: 'pricing.png',
+            type: 'image/png',
+            size: 2048,
+            thumb: 'data:image/png;base64,AAAA',
+          },
+        ],
       },
     });
     expect(saved.status).toBe(201);
@@ -495,7 +503,15 @@ describe('Corez Assistant memory API', () => {
       })
     ).json();
     expect(list.messages).toHaveLength(1);
-    expect(list.messages[0].content).toContain('What did we decide');
+    expect(list.messages[0].content).toContain('What is in this screenshot');
+    expect(list.messages[0].attachments).toEqual([
+      {
+        name: 'pricing.png',
+        type: 'image/png',
+        size: 2048,
+        thumb: 'data:image/png;base64,AAAA',
+      },
+    ]);
 
     const bobList = await call(`/api/assistant/messages?projectId=${project.id}`, {
       cookie: bob,

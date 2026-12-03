@@ -284,6 +284,7 @@ export const TABLE_ASSISTANT_MESSAGES = `CREATE TABLE IF NOT EXISTS assistant_me
      role TEXT NOT NULL,
      content TEXT NOT NULL,
      sources TEXT,
+     attachments TEXT,
      created_at INTEGER NOT NULL
    )`;
 

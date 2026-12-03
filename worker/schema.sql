@@ -119,7 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_harness_task_dispatches_pending ON harness_task_d
 -- Assistant memory (derived from the owner's chats; project-scoped) -------------
 CREATE TABLE IF NOT EXISTS assistant_memories (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, project_id TEXT, source_chat_id TEXT, source_message_id TEXT, kind TEXT NOT NULL, text TEXT NOT NULL, normalized TEXT NOT NULL DEFAULT '', explicit INTEGER NOT NULL DEFAULT 1, confidence REAL NOT NULL DEFAULT 0.7, status TEXT NOT NULL DEFAULT 'active', supersedes_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS assistant_settings (user_id TEXT PRIMARY KEY, cross_chat_memory INTEGER NOT NULL DEFAULT 1, indexed_through INTEGER NOT NULL DEFAULT 0, backfill_done INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS assistant_messages (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, project_id TEXT, role TEXT NOT NULL, content TEXT NOT NULL, sources TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS assistant_messages (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, project_id TEXT, role TEXT NOT NULL, content TEXT NOT NULL, sources TEXT, attachments TEXT, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_assistant_memories_user_updated ON assistant_memories(user_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_assistant_memories_user_project ON assistant_memories(user_id, project_id, status);
 CREATE INDEX IF NOT EXISTS idx_assistant_memories_source_chat ON assistant_memories(user_id, source_chat_id);
