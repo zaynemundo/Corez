@@ -68,6 +68,7 @@ export default function CookieConsent() {
   const bannerRef = useRef(null);
   const lastFocusedRef = useRef(null);
   const restoreFocusRef = useRef(false);
+  const closeTimerRef = useRef(null);
   const blockedByBrowser = useMemo(() => browserBlocksAnalytics(), []);
 
   useEffect(() => {
@@ -139,6 +140,17 @@ export default function CookieConsent() {
 
   useEffect(() => onOpenConsentPreferences(openDialog), [openDialog]);
 
+  // A pending close timer must not call setState after unmount (jsdom tests
+  // tear the component down before the 450 ms confirmation beat).
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!dialogOpen) return undefined;
     const onKeyDown = (event) => {
@@ -162,7 +174,11 @@ export default function CookieConsent() {
       track("consent_updated", { status: source });
       if (dialogOpen) {
         // Give the confirmation a beat to be read before closing the dialog.
-        setTimeout(() => closeDialog(), 450);
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = setTimeout(() => {
+          closeTimerRef.current = null;
+          closeDialog();
+        }, 450);
       }
     },
     [dialogOpen, closeDialog],

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { PanelLeft, Loader2 } from "lucide-react";
 import {
   BrowserRouter,
@@ -47,8 +47,13 @@ import {
 import { useSessionOrganization } from "./hooks/useSessionOrganization.js";
 import { useGlobalFileDrop } from "./hooks/useGlobalFileDrop.js";
 import { usePendingTurnRecovery } from "./hooks/usePendingTurnRecovery.js";
-import { useChatTurnExecution } from "./hooks/useChatTurnExecution.js";
+import {
+  isCreationPrompt,
+  useChatTurnExecution,
+} from "./hooks/useChatTurnExecution.js";
 import { useConversationTurnExecution } from "./hooks/useConversationTurnExecution.js";
+import BackgroundTurnRunner from "./components/BackgroundTurnRunner.jsx";
+import { createChat } from "./services/chatService.js";
 import ConversationSetupModal from "./components/ConversationSetupModal.jsx";
 import LocationPermission from "./components/LocationPermission.jsx";
 
@@ -151,6 +156,18 @@ function MainApp() {
   const [isThinkingOpen, setIsThinkingOpen] = useState(true);
   const [streamingSessionId, setStreamingSessionId] = useState(null);
   const [streamingSpeaker, setStreamingSpeaker] = useState(null);
+  // Creation builds run in detached runner components so this shell stays
+  // interactive. Each job owns its own hook instance and abort handle; the
+  // sidebar shows a small working dot for its chat.
+  const [backgroundJobs, setBackgroundJobs] = useState([]);
+  const backgroundStopsRef = useRef(new Map());
+  const registerBackgroundStop = useCallback((jobId, stop) => {
+    backgroundStopsRef.current.set(jobId, stop);
+  }, []);
+  const finishBackgroundJob = useCallback((jobId) => {
+    backgroundStopsRef.current.delete(jobId);
+    setBackgroundJobs((prev) => prev.filter((job) => job.id !== jobId));
+  }, []);
   const [conversationDraft, setConversationDraft] = useState(null);
   const [conversationSetupOpen, setConversationSetupOpen] = useState(false);
   const [locationContext, setLocationContext] = useState("");
@@ -182,6 +199,17 @@ function MainApp() {
   useEffect(() => {
     activeSessionIdRef.current = activeSessionId;
   }, [activeSessionId]);
+
+  const activeBackgroundJob = useMemo(
+    () =>
+      backgroundJobs.find((job) => job.sessionId === activeSessionId) || null,
+    [backgroundJobs, activeSessionId],
+  );
+  const workingSessionIds = useMemo(() => {
+    const ids = new Set(backgroundJobs.map((job) => job.sessionId));
+    if (isThinking && streamingSessionId) ids.add(streamingSessionId);
+    return ids;
+  }, [backgroundJobs, isThinking, streamingSessionId]);
 
   const {
     sessions,
@@ -480,6 +508,85 @@ function MainApp() {
     ? handleConversationStopMessage
     : handleStopMessage;
 
+  const spawnBackgroundCreation = useCallback(
+    async (text, attachments = []) => {
+      const files = Array.isArray(attachments) ? attachments : [];
+      let sessionId = activeSessionId;
+      let session = activeSession;
+      if (!sessionId) {
+        const provisionalTitle =
+          String(text || "").trim().slice(0, 70) ||
+          files[0]?.name ||
+          "New Conversation";
+        try {
+          const created = await createChat({ title: provisionalTitle });
+          session = { ...created, messages: [], _loaded: true };
+          sessionId = created.id;
+          setSessions((prev) => [
+            session,
+            ...prev.filter((item) => item.id !== created.id),
+          ]);
+          navigate(`/chat/${sessionId}`);
+        } catch {
+          return false;
+        }
+      }
+      if (!sessionId || !session) return false;
+      const job = {
+        id: `bg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        sessionId,
+        session: { ...session, messages: [...(session.messages || [])] },
+        prompt: String(text || ""),
+        attachments: files,
+      };
+      setBackgroundJobs((prev) => [...prev, job]);
+      return true;
+    },
+    [activeSession, activeSessionId, navigate, setSessions],
+  );
+
+  const handleSendWithBackground = useCallback(
+    (text, attachments = []) => {
+      const files = Array.isArray(attachments) ? attachments : [];
+      if (conversationMode) return activeSendMessage(text, files);
+
+      if (isCreationPrompt(text)) {
+        // A build in this chat is already running: the composer shows its stop
+        // control instead of accepting another prompt.
+        if (activeBackgroundJob) return undefined;
+        if (isThinking && streamingSessionId === activeSessionId) {
+          return activeSendMessage(text, files);
+        }
+        void spawnBackgroundCreation(text, files).then((started) => {
+          if (!started && !isThinking) activeSendMessage(text, files);
+        });
+        return undefined;
+      }
+
+      // A normal chat turn is still serialized behind any foreground stream,
+      // but a background creation never blocks chatting in another chat.
+      if (isThinking || activeBackgroundJob) return undefined;
+      return activeSendMessage(text, files);
+    },
+    [
+      activeBackgroundJob,
+      activeSessionId,
+      activeSendMessage,
+      conversationMode,
+      isThinking,
+      spawnBackgroundCreation,
+      streamingSessionId,
+    ],
+  );
+
+  const handleStopActiveTurn = useCallback(() => {
+    if (activeBackgroundJob) {
+      backgroundStopsRef.current.get(activeBackgroundJob.id)?.();
+      return;
+    }
+    activeStopMessage();
+  }, [activeBackgroundJob, activeStopMessage]);
+
   const sidebarSessions = useMemo(() => {
     const filtered = sessions.filter((s) => {
       if (s.id === activeSessionId) return true;
@@ -550,6 +657,7 @@ function MainApp() {
         onTogglePinSession={handleTogglePinSession}
         onReorderSession={handleReorderSession}
         manualLists={manualLists}
+        workingSessionIds={workingSessionIds}
       />
 
       {isMobileViewport && sidebarOpen && (
@@ -749,13 +857,20 @@ function MainApp() {
                 )}
               </div>
 
+              {activeBackgroundJob && (
+                <div className="background-build-status" role="status">
+                  <span className="background-build-dot" aria-hidden="true" />
+                  {t("common.shell.backgroundBuild")}
+                </div>
+              )}
+
               <ChatInput
                 input={chatInput}
                 setInput={setChatInput}
                 textareaRef={chatInputRef}
-                onSendMessage={activeSendMessage}
-                onStopMessage={activeStopMessage}
-                isStreaming={isThinking}
+                onSendMessage={handleSendWithBackground}
+                onStopMessage={handleStopActiveTurn}
+                isStreaming={isThinking || Boolean(activeBackgroundJob)}
                 attachments={attachments}
                 setAttachments={setAttachments}
                 placeholder={conversationMode ? "" : undefined}
@@ -828,6 +943,18 @@ function MainApp() {
         onClose={() => setSettingsOpen(false)}
         onClearAllHistory={handleClearAllHistory}
       />
+
+      {backgroundJobs.map((job) => (
+        <BackgroundTurnRunner
+          key={job.id}
+          job={job}
+          sessions={sessions}
+          setSessions={setSessions}
+          toAssistantMessage={toAssistantMessage}
+          onDone={finishBackgroundJob}
+          registerStop={registerBackgroundStop}
+        />
+      ))}
     </div>
   );
 }

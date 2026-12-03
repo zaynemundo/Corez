@@ -1018,6 +1018,64 @@ h6 {
   text-overflow: ellipsis;
 }
 
+/* ChatGPT-style working dot: a chat is generating in the background even when
+   another conversation is active. */
+.history-item-working-dot {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent, #818cf8);
+  animation: history-working-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes history-working-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-item-working-dot {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* The same indicator inside the chat that owns the background build. */
+.background-build-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(100%, var(--chat-max-width, 840px));
+  margin: 0 auto;
+  padding: 0.35rem 1.5rem 0;
+  box-sizing: border-box;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.background-build-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent, #818cf8);
+  animation: history-working-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-build-dot {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 .history-item-menu {
   position: relative;
   display: flex;

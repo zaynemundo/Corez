@@ -18,6 +18,7 @@ export default {
     view: "View",
     responding: "Corez is responding",
     untitledApplication: "Untitled Application",
+    backgroundBuild: "Corez is building this in the background — you can switch chats and keep talking.",
   },
 
   // The new-chat screen: the wordmark and the question above the composer, and
@@ -200,6 +201,7 @@ export default {
     searchPlaceholder: "Search your chats",
     searchEmpty: "No chats found",
     untitledChat: "Untitled chat",
+    working: "Corez is working on this chat",
   },
 
   // Actions and status text shared by several screens (buttons, toasts).

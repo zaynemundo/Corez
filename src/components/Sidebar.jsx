@@ -69,6 +69,7 @@ export default function Sidebar({
   // position and the rest by recency. `onReorderSession` persists one move.
   manualLists = [],
   onReorderSession,
+  workingSessionIds = null,
 }) {
   // theme/onToggleTheme kept for backwards compat but now live inside SettingsModal
   void theme;
@@ -389,6 +390,13 @@ export default function Sidebar({
       })}
       title={session.title}
     >
+      {workingSessionIds?.has?.(session.id) && (
+        <span
+          className="history-item-working-dot"
+          title={t("common.sidebar.working")}
+          aria-label={t("common.sidebar.working")}
+        />
+      )}
       <span className="history-item-title">{session.title}</span>
       <div className="history-item-menu">
         {typeof onTogglePinSession === "function" && (

@@ -32,6 +32,22 @@ export function buildAttachmentPrompt(attachments) {
   return `\n\n[Attached files]\n${sections.join("\n")}\n`;
 }
 
+/**
+ * True for a fresh creation brief (not a revision of existing code). Used by
+ * the shell to run builds in a detached background turn so the current chat
+ * stays readable and other chats remain usable.
+ */
+export function isCreationPrompt(text) {
+  const prompt = String(text || "");
+  if (/^\s*@theme\b/i.test(prompt)) return false;
+  return (
+    /^\s*@(game|website|app|motion)\b/i.test(prompt) ||
+    /\b(build|create|make|generate|design|develop|code)\b.{0,80}\b(game|app|website|site|page|landing|portfolio|tool|dashboard|calculator|canvas|platformer|pong|shooter|snake|rpg|3d|code)\b/i.test(
+      prompt,
+    )
+  );
+}
+
 export function useChatTurnExecution({
   activeSessionId,
   activeSession,
@@ -69,6 +85,9 @@ export function useChatTurnExecution({
   userDismissedCanvasRef,
   toAssistantMessage,
   locationContext = "",
+  // Background runners must not overwrite the foreground turn's refresh
+  // checkpoint with their own request.
+  persistPendingRequest = true,
 }) {
   const handleCloseCanvas = () => {
     userDismissedCanvasRef.current = true;
@@ -103,7 +122,9 @@ export function useChatTurnExecution({
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
-    localStorage.removeItem("corez_pending_request");
+    if (persistPendingRequest) {
+      localStorage.removeItem("corez_pending_request");
+    }
     setIsThinking(false);
     setStreamingSessionId(null);
   };
@@ -360,27 +381,29 @@ export function useChatTurnExecution({
       messages: updatedApiMessages,
       timestamp: Date.now(),
     };
-    try {
-      const serializedPending = JSON.stringify(pendingData);
-      if (serializedPending.length <= 2 * 1024 * 1024) {
-        localStorage.setItem("corez_pending_request", serializedPending);
-      } else {
-        const slimMessages = updatedApiMessages.map((message) => ({
-          ...message,
-          attachments: (message.attachments || []).map(
-            ({ content: _content, thumb: _thumb, ...rest }) => rest,
-          ),
-        }));
-        localStorage.setItem(
-          "corez_pending_request",
-          JSON.stringify({
-            ...pendingData,
-            messages: slimMessages,
-          }),
-        );
+    if (persistPendingRequest) {
+      try {
+        const serializedPending = JSON.stringify(pendingData);
+        if (serializedPending.length <= 2 * 1024 * 1024) {
+          localStorage.setItem("corez_pending_request", serializedPending);
+        } else {
+          const slimMessages = updatedApiMessages.map((message) => ({
+            ...message,
+            attachments: (message.attachments || []).map(
+              ({ content: _content, thumb: _thumb, ...rest }) => rest,
+            ),
+          }));
+          localStorage.setItem(
+            "corez_pending_request",
+            JSON.stringify({
+              ...pendingData,
+              messages: slimMessages,
+            }),
+          );
+        }
+      } catch {
+        /* Ignore storage errors */
       }
-    } catch {
-      /* Ignore storage errors */
     }
 
     const controller = new AbortController();
@@ -400,10 +423,7 @@ export function useChatTurnExecution({
     const isCreationIntent =
       !isThemeCommand &&
       (isRevision ||
-        /^\s*@(game|website|app|motion)\b/i.test(promptText) ||
-        /\b(build|create|make|generate|design|develop|code|revise|update|fix|modify|refactor)\b.{0,80}\b(game|app|website|tool|dashboard|calculator|canvas|platformer|pong|shooter|snake|rpg|3d|code)\b/i.test(
-          promptText,
-        ));
+        isCreationPrompt(promptText));
 
     userDismissedCanvasRef.current = false;
 
@@ -585,7 +605,9 @@ export function useChatTurnExecution({
     } finally {
       flushCheckpoint();
       if (abortControllerRef.current === controller) {
-        localStorage.removeItem("corez_pending_request");
+        if (persistPendingRequest) {
+          localStorage.removeItem("corez_pending_request");
+        }
         setIsThinking(false);
         setSwarmVisible(false);
         setBuildPhase(null);

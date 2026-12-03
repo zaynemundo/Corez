@@ -11,6 +11,7 @@ export default {
     view: "عرض",
     responding: "Corez يرد الآن",
     untitledApplication: "تطبيق بدون عنوان",
+    backgroundBuild: "Corez يبني هذا في الخلفية — يمكنك تبديل المحادثات ومتابعة الحديث.",
   },
 
   // شاشة المحادثة الجديدة: اسم العلامة والسؤال فوق مربع الكتابة، وشبكة الأوامر تحته.
@@ -183,6 +184,7 @@ export default {
     searchPlaceholder: "ابحث في محادثاتك",
     searchEmpty: "لا توجد محادثات",
     untitledChat: "محادثة بلا عنوان",
+    working: "Corez يعمل على هذه المحادثة",
   },
 
   action: {
