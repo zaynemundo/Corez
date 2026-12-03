@@ -33,6 +33,7 @@ export default {
       game: "Create a playable game",
       research: "Deep research: multi-item web search + PDF report",
       image: "Generate an AI image or artwork",
+      motion: "Create a short motion film from a brief",
       theme: "Create a custom theme or restyle the interface",
     },
     dropZone: {

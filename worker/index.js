@@ -164,7 +164,7 @@ async function handleAi(request, env) {
     uid = null;
   }
   const isTitleRequest = body.titleOnly === true;
-  const isHarnessRequest = body.harness === true;
+  const isHarnessRequest = body.harness === true && !body.assistantContext;
   const contextChars = Array.isArray(body.messages)
     ? body.messages.reduce(
         (total, message) =>
@@ -326,6 +326,19 @@ async function handleAi(request, env) {
   if (memorySystemMessage) {
     apiMessages.push(memorySystemMessage);
   }
+  // Corez Assistant: retrieval is built server-side by /api/assistant/context
+  // and handed back as a labelled, unverified context block. It travels as an
+  // additional system message so the model can distinguish history from the
+  // user's current instruction.
+  if (
+    typeof body.assistantContext === "string" &&
+    body.assistantContext.trim()
+  ) {
+    apiMessages.push({
+      role: "system",
+      content: body.assistantContext.trim().slice(0, 30_000),
+    });
+  }
 
   appendAttachmentMetadataMessage({
     messages,
@@ -362,7 +375,7 @@ async function handleAi(request, env) {
   // URL-to-Markdown Quick Action. Only the current user message is considered,
   // and failures are best-effort so the chat still answers if Browser Run is
   // unavailable or rate-limited.
-  if (uid && !body.harness) {
+  if (uid && !body.harness && !body.assistantContext) {
     const userText =
       typeof lastUserMessage?.content === "string"
         ? lastUserMessage.content
@@ -430,7 +443,7 @@ async function handleAi(request, env) {
     env,
   );
 
-  if (body.harness === true) {
+  if (body.harness === true && !body.assistantContext) {
     const resolvedPrimary = isGameCreationRequest(prompt, intent, fineIntent)
       ? "game_creation"
       : intent?.primaryIntent ||

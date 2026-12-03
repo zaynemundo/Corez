@@ -187,6 +187,7 @@ const AT_COMMANDS = new Set([
   "research",
   "image",
   "theme",
+  "motion",
 ]);
 
 export function parseSlashCommand(prompt) {

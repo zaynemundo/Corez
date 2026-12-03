@@ -22,6 +22,7 @@ export default {
     starterGame: "أنشئ لعبة",
     starterImage: "ولّد صورة",
     starterResearch: "ابحث في موضوع",
+    starterMotion: "أنشئ فيلماً متحركاً",
   },
 
   // Announced by the thinking indicator's live region while a build runs.
@@ -121,8 +122,28 @@ export default {
     },
   },
 
+  // شاشة المساعد: محادثة بسيطة داخل التطبيق فوق مشاريع الحساب ومحادثاته
+  // وذكرياته المتعلَّمة. لا شيء هنا يظهر في موقع منشور أو ملف مصدَّر.
+  assistant: {
+    title: "المساعد",
+    emptyTitle: "اسأل أي شيء",
+    examplesLabel: "أمثلة على الأسئلة",
+    example1: "لخّص ما عملت عليه هذا الأسبوع",
+    example2: "ماذا قرّرنا بشأن الإطلاق؟",
+    example3: "خطّط خطواتي التالية من مهامي المفتوحة",
+    composerPlaceholder: "راسل Corez…",
+    thinking: "جارٍ التفكير…",
+    stateLoading: "جارٍ الفتح…",
+    messagesLoading: "جارٍ تحميل محادثتك…",
+    errorAuth: "يرجى تسجيل الدخول مرة أخرى للمتابعة.",
+    errorServer: "هذه الخدمة غير متاحة الآن. حاول مرة أخرى.",
+    errorGeneric: "حدث خطأ ما. حاول مرة أخرى.",
+  },
+
   sidebar: {
     collapse: "طي الشريط الجانبي",
+    assistant: "المساعد",
+    assistantTitle: "اسأل المساعد عبر عملك",
     newChat: "محادثة جديدة",
     newChatTitle: "جلسة محادثة جديدة",
     sites: "المواقع",

@@ -60,6 +60,22 @@ export function generateSessionTitle(prompt) {
       );
     }
 
+    if (command === "motion") {
+      const subject = rest
+        .replace(/^(please\s+)?(can you|could you|would you|please)\s+/i, "")
+        .replace(
+          /^(create|make|design|generate|build|give me|i want|i need|need|want)\s+(me\s+)?/i,
+          "",
+        )
+        .replace(/^(a|an|the)\s+/i, "")
+        .replace(/\s*[.!?]+$/, "")
+        .trim();
+      return capitalizeTitle(`Create a motion film${subject ? `: ${subject}` : ""}`).slice(
+        0,
+        40,
+      );
+    }
+
     const fine = classifyIntentNew(clean);
     const type = fine?.primaryIntent || fine?.type || "general";
     const lower = clean.toLowerCase();

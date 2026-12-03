@@ -10,6 +10,7 @@ import {
   Loader2,
   Search,
   Image as ImageIcon,
+  Film,
   Palette,
   X,
 } from "lucide-react";
@@ -83,6 +84,14 @@ const COMMANDS = [
     icon: Palette,
     placeholder: "Describe the theme you want to create...",
   },
+  {
+    command: "motion",
+    label: "@motion",
+    name: "Motion",
+    descriptionKey: "chat.composer.commands.motion",
+    icon: Film,
+    placeholder: "Describe the motion film you want to make...",
+  },
 ];
 
 export default function ChatInput({
@@ -95,6 +104,11 @@ export default function ChatInput({
   attachments: externalAttachments,
   setAttachments: externalSetAttachments,
   onAddFiles,
+  /**
+   * The Assistant is text-only: hiding the attach control keeps a visible but
+   * inert button out of its composer. Existing chat composers keep it.
+   */
+  attachmentsEnabled = true,
   /**
    * "hero" is the new-chat composer: a wider, softly rounded bar under the
    * opening question instead of a bar resting on the bottom edge of the
@@ -714,27 +728,31 @@ export default function ChatInput({
           </div>
         )}
 
-        <button
-          type="button"
-          className="attach-btn"
-          onClick={() => fileInputRef.current?.click()}
-          title={t("chat.composer.attachFiles")}
-          aria-label={t("chat.composer.attachFiles")}
-          disabled={isStreaming}
-        >
-          <PlusIcon size={18} strokeWidth={2} />
-        </button>
+        {attachmentsEnabled && (
+          <>
+            <button
+              type="button"
+              className="attach-btn"
+              onClick={() => fileInputRef.current?.click()}
+              title={t("chat.composer.attachFiles")}
+              aria-label={t("chat.composer.attachFiles")}
+              disabled={isStreaming}
+            >
+              <PlusIcon size={18} strokeWidth={2} />
+            </button>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          name="attachments"
-          className="visually-hidden-file-input"
-          onChange={handleFileSelect}
-          tabIndex={-1}
-          aria-hidden="true"
-        />
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              name="attachments"
+              className="visually-hidden-file-input"
+              onChange={handleFileSelect}
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+          </>
+        )}
         <textarea
           ref={refToUse}
           id="corez-chat-input"

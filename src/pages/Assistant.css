@@ -1,0 +1,623 @@
+/* ---------- Assistant screen ---------- */
+/* The Assistant is an app-only conversation surface: the same quiet Corez
+   language as Sites and the chat pane, with no avatar, mascot or floating
+   affordance. It owns the full main column, so the transcript scrolls while
+   the header and composer stay put. */
+.assistant-page {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-primary);
+}
+
+/* The Assistant header: title, project selector and Memory access. */
+.assistant-header {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 0.75rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.assistant-heading h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.assistant-heading p {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-width: 52ch;
+}
+
+.assistant-header-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.assistant-project-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.assistant-project-control select {
+  min-width: 9rem;
+  max-width: 14rem;
+  height: 32px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.assistant-project-control select:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.assistant-project-control select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assistant-memory-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.assistant-memory-btn:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.assistant-memory-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assistant-error {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto 0.35rem;
+  padding: 0.7rem 0.85rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(239, 68, 68, 0.08);
+  color: #f87171;
+  font-size: 0.85rem;
+}
+
+/* The transcript scrolls; the empty state can use the free height. */
+.assistant-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.5rem 0.5rem;
+  scrollbar-width: thin;
+}
+
+.assistant-state {
+  margin: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.assistant-messages {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.assistant-message {
+  min-width: 0;
+}
+
+.assistant-streaming {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+/* Sources are intentionally not rendered under answers; retrieval still cites
+   them internally and the Memory dialog links back to its source chats. */
+
+/* Empty state: three example prompts, nothing decorative. */
+.assistant-empty {
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+  padding: 2rem 1rem 1rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.assistant-empty-icon {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.assistant-empty h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.assistant-empty p {
+  margin: 0.5rem 0 0;
+  max-width: 46ch;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.assistant-examples {
+  width: 100%;
+  max-width: 480px;
+  margin: 1.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.assistant-example {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.assistant-example:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* Composer sits at the bottom edge, like the conversation composer. */
+.assistant-composer {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+.assistant-composer .input-container {
+  position: static;
+  bottom: auto;
+}
+
+/* ---------- Memory dialog ---------- */
+.assistant-memory-modal {
+  max-width: 560px;
+  max-height: min(82dvh, 720px);
+  overflow: hidden;
+}
+
+.assistant-memory-description {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.assistant-memory-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.assistant-memory-setting-copy {
+  min-width: 0;
+}
+
+.assistant-memory-setting-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.assistant-memory-setting-copy p {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.assistant-switch {
+  width: 42px;
+  height: 24px;
+  flex: 0 0 42px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--bg-tertiary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.assistant-switch-thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.assistant-switch[aria-checked="true"] {
+  background: var(--action-strong);
+  border-color: transparent;
+}
+
+.assistant-switch[aria-checked="true"] .assistant-switch-thumb {
+  transform: translateX(18px);
+  background: var(--action-strong-contrast);
+}
+
+[dir="rtl"] .assistant-switch[aria-checked="true"] .assistant-switch-thumb {
+  transform: translateX(-18px);
+}
+
+.assistant-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.assistant-memory-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-inline-end: 2px;
+  scrollbar-width: thin;
+}
+
+.assistant-memory-state {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.assistant-memory-error {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.08);
+  color: #f87171;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.assistant-memory-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.assistant-memory-empty svg {
+  color: var(--text-secondary);
+}
+
+.assistant-memory-empty-title {
+  margin: 0.6rem 0 0;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.assistant-memory-empty p {
+  margin: 0.35rem auto 0;
+  max-width: 42ch;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.assistant-memory-group {
+  min-width: 0;
+}
+
+.assistant-memory-group-title {
+  margin: 0 0 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.assistant-memory-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.assistant-memory-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.assistant-memory-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.assistant-memory-kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.assistant-memory-text {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.assistant-memory-textarea {
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.assistant-memory-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.assistant-memory-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 26px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.assistant-memory-action:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.assistant-memory-action.primary {
+  background: var(--action-strong);
+  border-color: transparent;
+  color: var(--action-strong-contrast);
+}
+
+.assistant-memory-action.primary:hover:not(:disabled) {
+  background: var(--action-strong-hover);
+  color: var(--action-strong-contrast);
+}
+
+.assistant-memory-action.danger:hover:not(:disabled) {
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #f87171;
+}
+
+.assistant-memory-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assistant-memory-source {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.assistant-memory-source:hover {
+  color: var(--text-primary);
+}
+
+/* The custom-theme paint layer stays visible behind the screen; the dialog
+   keeps the readable surface `.modal-card` already gives it. */
+html.theme-has-backgrounds .assistant-page {
+  background-color: transparent;
+}
+
+@media (max-width: 767px) {
+  .assistant-header {
+    /* The fixed sidebar toggle sits over the top-left of the content on
+       mobile; leave room so it never covers the title. */
+    padding: 3.4rem 1rem 0.65rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .assistant-heading h1 {
+    font-size: 1.3rem;
+  }
+
+  .assistant-header-actions {
+    width: 100%;
+    align-items: flex-end;
+  }
+
+  .assistant-project-control {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .assistant-project-control select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .assistant-memory-btn {
+    flex: 0 0 auto;
+  }
+
+  .assistant-error {
+    margin: 0 1rem 0.35rem;
+    width: auto;
+  }
+
+  .assistant-thread {
+    padding: 0.75rem 1rem 0.5rem;
+  }
+
+  .assistant-composer {
+    padding: 0.35rem 0.75rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .assistant-composer .input-container {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .assistant-empty {
+    padding: 1.25rem 0.25rem 0.5rem;
+  }
+
+  .assistant-example {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .assistant-memory-modal {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .assistant-memory-setting {
+    gap: 0.75rem;
+  }
+
+  .assistant-memory-source {
+    margin-inline-start: 0;
+  }
+}

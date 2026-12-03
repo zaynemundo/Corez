@@ -8402,6 +8402,12 @@ h6 {
   color: var(--text-primary);
 }
 
+/* The Assistant link in the sidebar: same row as Sites, marked when open. */
+.assistant-nav-btn.active {
+  background: var(--sidebar-item-active-bg);
+  color: var(--text-primary);
+}
+
 @media (max-width: 767px) {
   .sites-page {
     padding: 1.25rem 1rem 2rem;

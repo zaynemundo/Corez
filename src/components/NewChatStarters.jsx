@@ -1,4 +1,5 @@
 import {
+  Film,
   Gamepad2,
   Globe,
   Image as ImageIcon,
@@ -43,6 +44,12 @@ const STARTERS = [
     labelKey: "common.newChat.starterResearch",
     icon: Search,
     insert: "@research ",
+  },
+  {
+    id: "motion",
+    labelKey: "common.newChat.starterMotion",
+    icon: Film,
+    insert: "@motion ",
   },
 ];
 

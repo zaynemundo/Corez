@@ -27,6 +27,7 @@ import {
 import { handleChats, refreshConversationTitles } from "./chats.js";
 import { handleChatShares } from "./chatShares.js";
 import { handleBrowse } from "./browse.js";
+import { handleAssistant } from "./assistant.js";
 import { handleReportPdf } from "./reportPdf.js";
 import { handleRuntimeCheck } from "./runtimeCheck.js";
 import { handleProjects } from "./projects.js";
@@ -219,6 +220,15 @@ export default {
     if (url.pathname === "/api/browse") {
       const browseRes = await handleBrowse(request, env);
       if (browseRes) return withDirectAiCors(browseRes);
+    }
+
+    // Corez Assistant — authenticated memory retrieval and management. The
+    // handler owns session verification and per-request project permission
+    // checks, and must see every /api/assistant request before the generic
+    // gate so a missing session is a true 401 rather than a fallback identity.
+    if (url.pathname.startsWith("/api/assistant")) {
+      const assistantRes = await handleAssistant(request, env);
+      if (assistantRes) return withDirectAiCors(assistantRes);
     }
 
     if (url.pathname === "/api/runtime-check") {

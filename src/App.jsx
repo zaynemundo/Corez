@@ -20,6 +20,7 @@ import DropZoneOverlay from "./components/DropZoneOverlay";
 import Login from "./pages/Login";
 import Admin from "./pages/Admin";
 import Sites from "./pages/Sites";
+import Assistant from "./pages/Assistant";
 import { PaymentSuccess } from "./pages/PaymentStatus";
 import Pricing from "./pages/Pricing";
 import Legal from "./pages/Legal";
@@ -114,9 +115,11 @@ function useChatIdFromUrl() {
 function MainApp() {
   const navigate = useNavigate();
   const location = useLocation();
-  // The shell hosts two screens: the conversation and the Sites list. The URL is
-  // the source of truth so a refresh or a shared link lands on the right one.
+  // The shell hosts three screens: the conversation, the Sites list and the
+  // Assistant. The URL is the source of truth so a refresh or a shared link
+  // lands on the right one.
   const isSitesView = location.pathname === "/sites";
+  const isAssistantView = location.pathname === "/assistant";
   const chatIdFromUrl = useChatIdFromUrl();
   const { user } = useAuth();
   const { t } = useI18n();
@@ -279,8 +282,10 @@ function MainApp() {
   }, [isThinking]);
 
   useEffect(() => {
-    setActiveView(isSitesView ? "sites" : "chat");
-  }, [isSitesView]);
+    setActiveView(
+      isAssistantView ? "assistant" : isSitesView ? "sites" : "chat",
+    );
+  }, [isAssistantView, isSitesView]);
 
   useEffect(() => {
     if (
@@ -521,6 +526,11 @@ function MainApp() {
           navigate("/sites");
           if (isMobileViewport) setSidebarOpen(false);
         }}
+        onOpenAssistant={() => {
+          navigate("/assistant");
+          setActiveView("assistant");
+          if (isMobileViewport) setSidebarOpen(false);
+        }}
         onDeleteSession={handleDeleteSession}
         onShareSession={setShareChatId}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -569,6 +579,8 @@ function MainApp() {
             onOpenChat={() => navigate("/")}
             onEditSite={handleEditSite}
           />
+        ) : isAssistantView ? (
+          <Assistant />
         ) : (
           <>
             <div
@@ -947,6 +959,7 @@ function AppInner() {
       <Route path="/" element={<MainApp />} />
       <Route path="/chat/:chatId" element={<MainApp />} />
       <Route path="/sites" element={<MainApp />} />
+      <Route path="/assistant" element={<MainApp />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/film" element={<Film />} />
       <Route path="/admin" element={<Admin />} />

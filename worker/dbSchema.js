@@ -240,6 +240,53 @@ export const TABLE_HARNESS_TASK_DISPATCHES = `CREATE TABLE IF NOT EXISTS harness
      updated_at INTEGER NOT NULL
    )`;
 
+// Assistant memory. Rows are derived from the owner's own chat messages, so
+// every row is namespaced by user_id and (when the chat belongs to one) a
+// project. Deleting a chat or a memory removes the row; retrieval joins the
+// live chats table as a second guard so a message that no longer exists can
+// never be cited.
+export const TABLE_ASSISTANT_MEMORIES = `CREATE TABLE IF NOT EXISTS assistant_memories (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     project_id TEXT,
+     source_chat_id TEXT,
+     source_message_id TEXT,
+     kind TEXT NOT NULL,
+     text TEXT NOT NULL,
+     normalized TEXT NOT NULL DEFAULT '',
+     explicit INTEGER NOT NULL DEFAULT 1,
+     confidence REAL NOT NULL DEFAULT 0.7,
+     status TEXT NOT NULL DEFAULT 'active',
+     supersedes_id TEXT,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`;
+
+// One row per account: the cross-chat memory switch and the incremental
+// backfill watermark that indexes conversations from before the feature
+// existed.
+export const TABLE_ASSISTANT_SETTINGS = `CREATE TABLE IF NOT EXISTS assistant_settings (
+     user_id TEXT PRIMARY KEY,
+     cross_chat_memory INTEGER NOT NULL DEFAULT 1,
+     indexed_through INTEGER NOT NULL DEFAULT 0,
+     backfill_done INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`;
+
+// The Assistant's own conversation, kept out of the chats table on purpose:
+// it is an app-only surface and must never appear in the chat sidebar, the
+// published-site flow or any export.
+export const TABLE_ASSISTANT_MESSAGES = `CREATE TABLE IF NOT EXISTS assistant_messages (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     project_id TEXT,
+     role TEXT NOT NULL,
+     content TEXT NOT NULL,
+     sources TEXT,
+     created_at INTEGER NOT NULL
+   )`;
+
 // ---------------------------------------------------------------------------
 // Indexes (CREATE INDEX IF NOT EXISTS)
 // ---------------------------------------------------------------------------
@@ -298,6 +345,14 @@ export const INDEX_HARNESS_TASK_EVENTS_TASK = `CREATE INDEX IF NOT EXISTS idx_ha
 
 export const INDEX_HARNESS_TASK_DISPATCHES_PENDING = `CREATE INDEX IF NOT EXISTS idx_harness_task_dispatches_pending
      ON harness_task_dispatches (next_attempt_at)`;
+
+export const INDEX_ASSISTANT_MEMORIES_USER_UPDATED = `CREATE INDEX IF NOT EXISTS idx_assistant_memories_user_updated ON assistant_memories(user_id, updated_at DESC)`;
+
+export const INDEX_ASSISTANT_MEMORIES_USER_PROJECT = `CREATE INDEX IF NOT EXISTS idx_assistant_memories_user_project ON assistant_memories(user_id, project_id, status)`;
+
+export const INDEX_ASSISTANT_MEMORIES_SOURCE_CHAT = `CREATE INDEX IF NOT EXISTS idx_assistant_memories_source_chat ON assistant_memories(user_id, source_chat_id)`;
+
+export const INDEX_ASSISTANT_MESSAGES_USER_PROJECT = `CREATE INDEX IF NOT EXISTS idx_assistant_messages_user_project ON assistant_messages(user_id, project_id, created_at ASC)`;
 
 // ---------------------------------------------------------------------------
 // Column migrations (idempotent ALTER TABLE; "duplicate column name" on
@@ -477,6 +532,21 @@ export const HARNESS_SCHEMA = Object.freeze({
   columns: [],
 });
 
+export const ASSISTANT_SCHEMA = Object.freeze({
+  tables: [
+    TABLE_ASSISTANT_MEMORIES,
+    TABLE_ASSISTANT_SETTINGS,
+    TABLE_ASSISTANT_MESSAGES,
+  ],
+  indexes: [
+    INDEX_ASSISTANT_MEMORIES_USER_UPDATED,
+    INDEX_ASSISTANT_MEMORIES_USER_PROJECT,
+    INDEX_ASSISTANT_MEMORIES_SOURCE_CHAT,
+    INDEX_ASSISTANT_MESSAGES_USER_PROJECT,
+  ],
+  columns: [],
+});
+
 /** Every table in dependency order (parents before dependents). */
 export const ALL_TABLES = Object.freeze([
   TABLE_USERS,
@@ -504,6 +574,9 @@ export const ALL_TABLES = Object.freeze([
   TABLE_HARNESS_TASK_EVENTS,
   TABLE_HARNESS_TASK_LEASES,
   TABLE_HARNESS_TASK_DISPATCHES,
+  TABLE_ASSISTANT_MEMORIES,
+  TABLE_ASSISTANT_SETTINGS,
+  TABLE_ASSISTANT_MESSAGES,
 ]);
 
 /** Every index. */
@@ -534,6 +607,10 @@ export const ALL_INDEXES = Object.freeze([
   INDEX_HARNESS_TASKS_STATUS,
   INDEX_HARNESS_TASK_EVENTS_TASK,
   INDEX_HARNESS_TASK_DISPATCHES_PENDING,
+  INDEX_ASSISTANT_MEMORIES_USER_UPDATED,
+  INDEX_ASSISTANT_MEMORIES_USER_PROJECT,
+  INDEX_ASSISTANT_MEMORIES_SOURCE_CHAT,
+  INDEX_ASSISTANT_MESSAGES_USER_PROJECT,
 ]);
 
 /** Every column migration, deduplicated. */

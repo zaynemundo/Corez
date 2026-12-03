@@ -31,6 +31,7 @@ export default {
     starterGame: "Create a game",
     starterImage: "Generate an image",
     starterResearch: "Research a topic",
+    starterMotion: "Create a motion film",
   },
 
   // Announced by the thinking indicator's live region while a build runs.
@@ -137,8 +138,29 @@ export default {
     },
   },
 
+  // The Assistant screen: a plain, app-only conversation over the account's
+  // projects, chats and learned memories. Nothing here is part of a published
+  // site or exported artifact.
+  assistant: {
+    title: "Assistant",
+    emptyTitle: "Ask anything",
+    examplesLabel: "Example prompts",
+    example1: "Summarize what I worked on this week",
+    example2: "What did we decide about the launch?",
+    example3: "Plan my next steps from my open tasks",
+    composerPlaceholder: "Message Corez…",
+    thinking: "Thinking…",
+    stateLoading: "Opening…",
+    messagesLoading: "Loading your conversation…",
+    errorAuth: "Please sign in again to continue.",
+    errorServer: "This service is unavailable right now. Try again.",
+    errorGeneric: "Something went wrong. Try again.",
+  },
+
   sidebar: {
     collapse: "Collapse Sidebar",
+    assistant: "Assistant",
+    assistantTitle: "Ask the Assistant across your work",
     newChat: "New Chat",
     newChatTitle: "New Chat Session",
     sites: "Sites",

@@ -27,6 +27,7 @@ function renderRail(props = {}) {
     onSelectSession: vi.fn(),
     onNewChat: vi.fn(),
     onOpenSites: vi.fn(),
+    onOpenAssistant: vi.fn(),
     onOpenSettings: vi.fn(),
     onDeleteSession: vi.fn(),
     onCloseSidebar: vi.fn(),
@@ -76,6 +77,9 @@ describe("closed sidebar navigation rail", () => {
     await user.click(railQueries.getByRole("button", { name: "Sites" }));
     expect(handlers.onOpenSites).toHaveBeenCalledTimes(1);
 
+    await user.click(railQueries.getByRole("button", { name: "Assistant" }));
+    expect(handlers.onOpenAssistant).toHaveBeenCalledTimes(1);
+
     await user.click(
       railQueries.getByRole("button", { name: "Open settings" }),
     );
@@ -93,7 +97,7 @@ describe("closed sidebar navigation rail", () => {
     expect(newChat.className).not.toContain("sidebar-rail-action-primary");
   });
 
-  it("places Sites above quick find in the rail", () => {
+  it("places Sites and the Assistant above quick find in the rail", () => {
     const { railQueries } = renderRail();
     const nav = railQueries.getByRole("navigation", {
       name: "Primary navigation",
@@ -106,9 +110,31 @@ describe("closed sidebar navigation rail", () => {
       "New Chat",
       "New Conversation",
       "Sites",
+      "Assistant",
       "Search chats",
       "Recents",
     ]);
+  });
+
+  it("offers the Assistant from the full panel with the same label", async () => {
+    const user = userEvent.setup();
+    const { handlers } = renderRail({ isOpen: true });
+
+    // The rail is hidden from assistive tech while the panel is open, so this
+    // is the full-width row by its own visible label.
+    await user.click(screen.getByRole("button", { name: "Assistant" }));
+    expect(handlers.onOpenAssistant).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the rail's Assistant destination while that screen is open", () => {
+    const { railQueries } = renderRail({ activeView: "assistant" });
+
+    const assistant = railQueries.getByRole("button", { name: "Assistant" });
+    expect(assistant.getAttribute("aria-current")).toBe("page");
+    expect(assistant.className).toContain("is-active");
+
+    const sites = railQueries.getByRole("button", { name: "Sites" });
+    expect(sites.className).not.toContain("is-active");
   });
 
   it("uses the rail's quick find, then opens the chosen one", async () => {

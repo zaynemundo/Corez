@@ -15,6 +15,7 @@ import {
   MessageCircle,
   LayoutGrid,
   MessagesSquare,
+  Sparkles,
 } from "lucide-react";
 import {
   menuPlacement,
@@ -38,6 +39,9 @@ export default function Sidebar({
   // The Sites screen: every published page, with edits handed to a new chat.
   // Optional so the sidebar can render without it in isolation (tests, previews).
   onOpenSites,
+  // The Assistant screen: an app-only conversation over projects, chats and
+  // memories. Optional for the same reason as Sites.
+  onOpenAssistant,
   onOpenSettings,
   onDeleteSession,
   onShareSession,
@@ -534,6 +538,26 @@ export default function Sidebar({
               <span>{t("common.sidebar.sites")}</span>
             </button>
           )}
+
+          {typeof onOpenAssistant === "function" && (
+            <button
+              type="button"
+              className={`new-chat-btn assistant-nav-btn${
+                activeView === "assistant" ? " active" : ""
+              }`}
+              onClick={onOpenAssistant}
+              title={t("common.sidebar.assistantTitle")}
+              aria-current={activeView === "assistant" ? "page" : undefined}
+            >
+              <Sparkles
+                className="new-chat-icon"
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>{t("common.sidebar.assistant")}</span>
+            </button>
+          )}
         </div>
 
         <div
@@ -1004,6 +1028,21 @@ export default function Sidebar({
               aria-current={activeView === "sites" ? "page" : undefined}
             >
               <LayoutGrid size={20} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+
+          {typeof onOpenAssistant === "function" && (
+            <button
+              type="button"
+              className={`sidebar-rail-action${
+                activeView === "assistant" ? " is-active" : ""
+              }`}
+              onClick={onOpenAssistant}
+              title={t("common.sidebar.assistantTitle")}
+              aria-label={t("common.sidebar.assistant")}
+              aria-current={activeView === "assistant" ? "page" : undefined}
+            >
+              <Sparkles size={20} strokeWidth={1.5} aria-hidden="true" />
             </button>
           )}
 

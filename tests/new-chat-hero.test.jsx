@@ -82,11 +82,12 @@ describe("the new-chat screen", () => {
     expect(list.textContent).toContain("Create a game");
     expect(list.textContent).toContain("Generate an image");
     expect(list.textContent).toContain("Research a topic");
+    expect(list.textContent).toContain("Create a motion film");
     // Each row shows the command it inserts, in the interface's mono face.
-    for (const token of ["@website", "@game", "@image", "@research"]) {
+    for (const token of ["@website", "@game", "@image", "@research", "@motion"]) {
       expect(list.textContent).toContain(token);
     }
-    expect(container.querySelectorAll(".new-chat-starter")).toHaveLength(4);
+    expect(container.querySelectorAll(".new-chat-starter")).toHaveLength(5);
   });
 
   it("keeps the suggestion rows inside the composer's own container", async () => {

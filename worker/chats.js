@@ -22,6 +22,11 @@ import {
 } from "./dbSchema.js";
 import { deleteChatShare } from "./chatShares.js";
 import {
+  clearAssistantHistory,
+  deleteAssistantMemoriesForChats,
+  ingestChatMessage,
+} from "./assistant.js";
+import {
   applySmartCompact,
   buildWorkerCompactSummary,
   cleanupChatStorage,
@@ -535,6 +540,15 @@ export async function handleChats(request, env) {
         )
           .bind(msgId, id, userId, role, content, attachments, now)
           .run();
+        await ingestChatMessage(env, {
+          userId,
+          chatId: id,
+          messageId: msgId,
+          role,
+          content,
+          projectId: null,
+          createdAt: now,
+        });
       }
 
       return jsonResponse(201, {
@@ -607,6 +621,9 @@ export async function handleChats(request, env) {
       await env.DB.prepare("DELETE FROM chats WHERE user_id = ?")
         .bind(userId)
         .run();
+      // Learned memory and the Assistant's own thread are part of the erased
+      // account history: no derived summary may survive "clear history".
+      await clearAssistantHistory(env, userId);
 
       return jsonResponse(200, { success: true, unpublishedSlugs });
     } catch (e) {
@@ -951,7 +968,10 @@ export async function handleChats(request, env) {
           .run();
       }
       if (incomingMessages) {
-        // Replace all messages
+        // Replace all messages. Derived Assistant memories from this chat are
+        // rebuilt from the incoming user turns so an edit of history cannot
+        // leave stale decisions behind.
+        await deleteAssistantMemoriesForChats(env, userId, [chatId]);
         await env.DB.prepare(
           "DELETE FROM chat_messages WHERE chat_id = ? AND user_id = ?",
         )
@@ -972,6 +992,15 @@ export async function handleChats(request, env) {
           )
             .bind(msgId, chatId, userId, role, content, attachments, createdAt)
             .run();
+          await ingestChatMessage(env, {
+            userId,
+            chatId,
+            messageId: msgId,
+            role,
+            content,
+            projectId: chatRow.project_id || null,
+            createdAt,
+          });
         }
       }
       return jsonResponse(200, {
@@ -995,6 +1024,7 @@ export async function handleChats(request, env) {
       const { unpublishedSlugs } = await cleanupChatStorage(env, userId, [
         chatId,
       ]);
+      await deleteAssistantMemoriesForChats(env, userId, [chatId]);
       await env.DB.prepare(
         "DELETE FROM chat_messages WHERE chat_id = ? AND user_id = ?",
       )
@@ -1069,6 +1099,15 @@ export async function handleChats(request, env) {
           modelId,
         )
         .run();
+      await ingestChatMessage(env, {
+        userId,
+        chatId,
+        messageId: msgId,
+        role,
+        content,
+        projectId: chatRow.project_id || null,
+        createdAt: now,
+      });
       if (role === "user") {
         await env.DB.prepare(
           "UPDATE chats SET updated_at = ?, last_user_at = ? WHERE id = ? AND user_id = ?",

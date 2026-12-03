@@ -61,6 +61,7 @@ import {
   isExplicitImageRequest,
 } from "./ai/imagePipeline.js";
 import { runThemeCommand } from "./ai/themePipeline.js";
+import { runMotionCommand } from "./ai/motionPipeline.js";
 import { generateSessionTitle, generateAISessionTitle } from "./ai/sessionTitle.js";
 import {
   isGameDevIntent,
@@ -554,6 +555,7 @@ export async function generateHostedAIResponse(
     !isExplicitWebsiteRequest(String(prompt));
   const useCreationHarness =
     options.stream === true &&
+    !options.assistantContext &&
     intent?.type === "app" &&
     !isRevisionContextPrompt(prompt) &&
     !String(prompt).includes("```") &&
@@ -600,6 +602,11 @@ export async function generateHostedAIResponse(
       project: persistedProjectState || undefined,
       stream: options.stream === true,
       harness: useCreationHarness,
+      ...(options.assistantContext
+        ? {
+            assistantContext: String(options.assistantContext).slice(0, 30_000),
+          }
+        : {}),
       ...(options.resumeThinking
         ? { resumeThinking: String(options.resumeThinking) }
         : {}),
@@ -815,12 +822,24 @@ export async function generateAIResponse(
   // Explicit commands first: @website, @game, @research, @image, @theme. The
   // command token is stripped before any model sees the prompt, so the AI is
   // never confused by it.
-  const { command, rest } = parseSlashCommand(prompt);
+  // Corez Assistant is a read-only memory surface: its retrieved context is
+  // attached in Assistant mode, where commands, live-web routing, image
+  // generation and the creation harness are all suppressed. The Assistant may
+  // draft a change, but it never produces or applies a deliverable here.
+  const assistantMode = Boolean(
+    options.assistantContext && String(options.assistantContext).trim(),
+  );
+  const { command, rest } = assistantMode
+    ? { command: null, rest: prompt }
+    : parseSlashCommand(prompt);
   if (command === "research") {
     return runResearchCommand(rest, history, signal);
   }
   if (command === "image") {
     return runImageCommand(rest, history, signal);
+  }
+  if (command === "motion") {
+    return runMotionCommand(rest, history, signal);
   }
   if (command === "theme") {
     // The raw input is used so the attachment block appended for the model does
@@ -866,7 +885,7 @@ export async function generateAIResponse(
   // chain), answered by the hosted AI with grounded sources — or the sources
   // themselves when the hosted AI is unavailable. CoreZ never fabricates
   // current information from its own training.
-  if (isWebSearchRequest(cleanPrompt)) {
+  if (!assistantMode && isWebSearchRequest(cleanPrompt)) {
     try {
       const grounded = await answerWithWebSearch(
         cleanPrompt,
@@ -889,7 +908,7 @@ export async function generateAIResponse(
   // Explicit image requests always route to the image-generation endpoint, regardless of
   // conversation length. Previously the history.length <= 1 gate let image requests
   // mid-conversation fall through to the LLM, which answered with raw SVG markup.
-  if (isExplicitImageRequest(cleanPrompt)) {
+  if (!assistantMode && isExplicitImageRequest(cleanPrompt)) {
     // Mixed requests ("what is X and show me an image") answer the question AND
     // render the image instead of dropping the explanation.
     if (isMixedQuestionImageRequest(cleanPrompt)) {
@@ -953,6 +972,11 @@ export async function generateAIResponse(
       ...(typeof onThinking === "function" ? { onThinking } : {}),
       ...(innerRetryDelaysMs ? { retryDelaysMs: innerRetryDelaysMs } : {}),
       ...(resumeThinking ? { resumeThinking: String(resumeThinking) } : {}),
+      // Assistant retrieval context is attached to this one request; it is
+      // not persisted as project state and never applies to later chats.
+      ...(options.assistantContext
+        ? { assistantContext: options.assistantContext }
+        : {}),
     };
   };
 

@@ -8,6 +8,7 @@ Type a command (`@`) at the start of any chat message for an explicit, unambiguo
 - **`@game <description>`** — creates a game (forces the game creation path).
 - **`@research <topic>`** — runs a full research pipeline: searches the web (DuckDuckGo + Wikipedia through the worker), writes a comprehensive report grounded in the real results with cited sources, and delivers it as a downloadable PDF in the preview canvas (`Download .pdf` / `Print / Save as PDF`). The PDF is printed by Browser Run (`POST /api/pdf/report`) so Arabic, CJK, Cyrillic and emoji text survives; a client-side ASCII PDF is the offline fallback when rendering is unavailable. If no reliable results come back, CoreZ reports honestly instead of inventing content.
 - **`@image <prompt>`** — generates an AI image or artwork from the description using the configured image generation model (e.g. FLUX), supporting optional reference images from attachments or conversation history.
+- **`@motion <brief>`** — drafts a short motion film in the preview canvas: title, words, duration, BPM and 16:9/9:16 ratio are derived from the brief, the canvas plays it, and **Export .webm** records a silent video clip. This first pass is template-driven; audio and server-rendered MP4 come next.
 
 ## Hosted AI routing
 
