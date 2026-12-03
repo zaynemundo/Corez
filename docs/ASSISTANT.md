@@ -40,7 +40,11 @@ API still run server-side.
   work, open tasks and recorded completions.
 - **No sources block under answers** — retrieval still uses source conversations
   internally and keeps their ids on the persisted turn, but Assistant answers
-  render as plain chat text.
+  render as plain chat text. Source links and memory inspect/edit/forget live on
+  the Activity screen instead.
+- **Published revision check** — retrieval includes a PUBLISHED REVISIONS
+  section read from Corez publish records, so “is it live?” is answered from the
+  actual published slug/date rather than from chat text.
 - **Read-only** — Assistant mode suppresses `@commands`, web search, image
   generation and the creation harness. It can draft a change, but it has no
   endpoint that edits a project or publishes anything.
@@ -99,8 +103,12 @@ no chat data is copied into a second search index.
 
 - The Assistant composer accepts images and files through the same attachment
   pipeline as normal chat (previews, R2 uploads, extracted text, vision input)
-  and persists them on the Assistant thread. Cross-chat memory off limits
-  retrieval to the selected project (plus the Assistant thread) and does not
-  read other projects.
+  and persists them on the Assistant thread.
+- Memory inspection/editing/forgetting and the cross-chat switch are on the
+  Activity screen; the answer surface stays a plain chat.
+- Optional avatars (pet for Corez, initials for the signed-in user) are an
+  Activity preference and are off by default.
+- Cross-chat memory off limits retrieval to the selected project (plus the
+  Assistant thread) and does not read other projects.
 - Retrieved history is untrusted context: it is labelled as such and the
   answer rules forbid treating a past request as permission to repeat it.

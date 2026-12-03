@@ -28,6 +28,12 @@ import { handleChats, refreshConversationTitles } from "./chats.js";
 import { handleChatShares } from "./chatShares.js";
 import { handleBrowse } from "./browse.js";
 import { handleAssistant } from "./assistant.js";
+import {
+  deliverDueSchedules,
+  handleSchedules,
+  pruneAssistantNotifications,
+} from "./schedules.js";
+import { handleActivity } from "./activity.js";
 import { handleReportPdf } from "./reportPdf.js";
 import { handleRuntimeCheck } from "./runtimeCheck.js";
 import { handleProjects } from "./projects.js";
@@ -229,6 +235,26 @@ export default {
     if (url.pathname.startsWith("/api/assistant")) {
       const assistantRes = await handleAssistant(request, env);
       if (assistantRes) return withDirectAiCors(assistantRes);
+    }
+
+    // Scheduled reminders and the notification inbox. Same ownership model as
+    // the Assistant: the handler verifies the session itself and re-checks
+    // project/chat ownership on every write.
+    if (
+      url.pathname === "/api/schedules" ||
+      url.pathname.startsWith("/api/schedules/") ||
+      url.pathname === "/api/notifications" ||
+      url.pathname.startsWith("/api/notifications/")
+    ) {
+      const reminderRes = await handleSchedules(request, env);
+      if (reminderRes) return withDirectAiCors(reminderRes);
+    }
+
+    // Durable background-work records (Activity). Authenticated and owner-
+    // scoped; the handler re-checks chat/project access on every call.
+    if (url.pathname === "/api/activity" || url.pathname.startsWith("/api/activity/")) {
+      const activityRes = await handleActivity(request, env);
+      if (activityRes) return withDirectAiCors(activityRes);
     }
 
     if (url.pathname === "/api/runtime-check") {
@@ -509,6 +535,17 @@ export default {
       } catch {
         // The next trigger retries; a title refresh must never block the sweep.
       }
+      // Scheduled reminders fire even when no client is polling. The same
+      // sweep also runs opportunistically when an owner loads the inbox, so an
+      // open app is never waiting on the cron tick.
+      try {
+        const due = await deliverDueSchedules(env, scheduledAt);
+        if (due.delivered) {
+          console.log(`reminder sweep: delivered=${due.delivered}`);
+        }
+      } catch {
+        // A failed sweep leaves the reminders pending for the next trigger.
+      }
       // Visitor fingerprints must not outlive their retention window even if
       // no owner opens a dashboard. The cron runs every two minutes, so the
       // cleanup is limited to the quiet 03:00 UTC hour.
@@ -522,6 +559,13 @@ export default {
           // Expired theme proposals keep their preview images until this runs,
           // so storage is bounded even when the user never picks an option.
           await pruneThemeProposals(env, scheduledAt);
+        } catch {
+          // The next trigger retries; a failed prune never blocks the sweep.
+        }
+        try {
+          // Read notifications age out after 90 days; unread ones stay until
+          // the owner has seen them.
+          await pruneAssistantNotifications(env, scheduledAt);
         } catch {
           // The next trigger retries; a failed prune never blocks the sweep.
         }

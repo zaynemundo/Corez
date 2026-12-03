@@ -21,6 +21,8 @@ import Login from "./pages/Login";
 import Admin from "./pages/Admin";
 import Sites from "./pages/Sites";
 import Assistant from "./pages/Assistant";
+import Activity from "./pages/Activity";
+import { NotificationsProvider } from "./components/NotificationsBell.jsx";
 import { PaymentSuccess } from "./pages/PaymentStatus";
 import Pricing from "./pages/Pricing";
 import Legal from "./pages/Legal";
@@ -53,7 +55,8 @@ import {
 } from "./hooks/useChatTurnExecution.js";
 import { useConversationTurnExecution } from "./hooks/useConversationTurnExecution.js";
 import BackgroundTurnRunner from "./components/BackgroundTurnRunner.jsx";
-import { createChat } from "./services/chatService.js";
+import { createChat, getChatFull } from "./services/chatService.js";
+import { createActivity, updateActivity } from "./services/activityService.js";
 import ConversationSetupModal from "./components/ConversationSetupModal.jsx";
 import LocationPermission from "./components/LocationPermission.jsx";
 
@@ -125,6 +128,7 @@ function MainApp() {
   // lands on the right one.
   const isSitesView = location.pathname === "/sites";
   const isAssistantView = location.pathname === "/assistant";
+  const isActivityView = location.pathname === "/activity";
   const chatIdFromUrl = useChatIdFromUrl();
   const { user } = useAuth();
   const { t } = useI18n();
@@ -311,9 +315,15 @@ function MainApp() {
 
   useEffect(() => {
     setActiveView(
-      isAssistantView ? "assistant" : isSitesView ? "sites" : "chat",
+      isActivityView
+        ? "activity"
+        : isAssistantView
+          ? "assistant"
+          : isSitesView
+            ? "sites"
+            : "chat",
     );
-  }, [isAssistantView, isSitesView]);
+  }, [isActivityView, isAssistantView, isSitesView]);
 
   useEffect(() => {
     if (
@@ -532,12 +542,34 @@ function MainApp() {
         }
       }
       if (!sessionId || !session) return false;
+      const title =
+        String(text || "").trim().slice(0, 120) ||
+        files[0]?.name ||
+        "Project build";
+      let activityId = null;
+      try {
+        const createdActivity = await createActivity({
+          chatId: sessionId,
+          projectId: session.projectId || null,
+          kind: "build",
+          title,
+          status: "requested",
+          metadata: {
+            prompt: String(text || "").slice(0, 800),
+            attachments: files.map((file) => file.name).slice(0, 12),
+          },
+        });
+        activityId = createdActivity?.activity?.id || null;
+      } catch {
+        // Activity recording is best-effort; the build itself still runs.
+      }
       const job = {
         id: `bg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         sessionId,
         session: { ...session, messages: [...(session.messages || [])] },
         prompt: String(text || ""),
         attachments: files,
+        activityId,
       };
       setBackgroundJobs((prev) => [...prev, job]);
       return true;
@@ -586,6 +618,49 @@ function MainApp() {
     }
     activeStopMessage();
   }, [activeBackgroundJob, activeStopMessage]);
+
+  const resumeActivity = useCallback(
+    async (activity) => {
+      if (!activity?.chatId || !activity?.metadata?.prompt) return false;
+      let session = sessions.find((item) => item.id === activity.chatId);
+      if (!session) {
+        try {
+          const full = await getChatFull(activity.chatId);
+          session = {
+            id: full.id,
+            title: full.title,
+            messages: Array.isArray(full.messages) ? full.messages : [],
+            projectId: full.projectId || null,
+            createdAt: full.createdAt,
+            updatedAt: full.updatedAt,
+            _loaded: true,
+          };
+          setSessions((prev) => [
+            session,
+            ...prev.filter((item) => item.id !== session.id),
+          ]);
+        } catch {
+          return false;
+        }
+      }
+      await updateActivity(activity.id, {
+        status: "running",
+        detail: "Resuming…",
+      }).catch(() => {});
+      const job = {
+        id: `bg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        sessionId: activity.chatId,
+        session: { ...session, messages: [...(session.messages || [])] },
+        prompt: activity.metadata.prompt,
+        attachments: [],
+        activityId: activity.id,
+      };
+      setBackgroundJobs((prev) => [...prev, job]);
+      navigate(`/chat/${activity.chatId}`);
+      return true;
+    },
+    [navigate, sessions, setSessions],
+  );
 
   const sidebarSessions = useMemo(() => {
     const filtered = sessions.filter((s) => {
@@ -638,6 +713,11 @@ function MainApp() {
           setActiveView("assistant");
           if (isMobileViewport) setSidebarOpen(false);
         }}
+        onOpenActivity={() => {
+          navigate("/activity");
+          setActiveView("activity");
+          if (isMobileViewport) setSidebarOpen(false);
+        }}
         onDeleteSession={handleDeleteSession}
         onShareSession={setShareChatId}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -687,8 +767,19 @@ function MainApp() {
             onOpenChat={() => navigate("/")}
             onEditSite={handleEditSite}
           />
+        ) : isActivityView ? (
+          <Activity
+            onResumeActivity={resumeActivity}
+            runningActivityIds={
+              new Set(
+                backgroundJobs
+                  .map((job) => job.activityId)
+                  .filter(Boolean),
+              )
+            }
+          />
         ) : isAssistantView ? (
-          <Assistant />
+          <Assistant user={user} />
         ) : (
           <>
             <div
@@ -1082,19 +1173,22 @@ function AppInner() {
     return <Login />;
   }
   return (
-    <Routes>
-      <Route path="/" element={<MainApp />} />
-      <Route path="/chat/:chatId" element={<MainApp />} />
-      <Route path="/sites" element={<MainApp />} />
-      <Route path="/assistant" element={<MainApp />} />
-      <Route path="/pricing" element={<Pricing />} />
-      <Route path="/film" element={<Film />} />
-      <Route path="/admin" element={<Admin />} />
-      <Route path="/payment/success" element={<PaymentSuccess />} />
-      <Route path="/share/chat/:token" element={<SharedChat />} />
-      {legalRoutes()}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <NotificationsProvider>
+      <Routes>
+        <Route path="/" element={<MainApp />} />
+        <Route path="/chat/:chatId" element={<MainApp />} />
+        <Route path="/sites" element={<MainApp />} />
+        <Route path="/assistant" element={<MainApp />} />
+        <Route path="/activity" element={<MainApp />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/film" element={<Film />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/payment/success" element={<PaymentSuccess />} />
+        <Route path="/share/chat/:token" element={<SharedChat />} />
+        {legalRoutes()}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </NotificationsProvider>
   );
 }
 

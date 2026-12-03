@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   MessagesSquare,
   Sparkles,
+  Clock3,
 } from "lucide-react";
 import {
   menuPlacement,
@@ -28,6 +29,7 @@ import {
   SidebarRailProfile,
 } from "./sidebar/SidebarProfiles.jsx";
 import { RailQuickSearchModal } from "./sidebar/RailQuickSearchModal.jsx";
+import { NotificationsBell } from "./NotificationsBell.jsx";
 
 export default function Sidebar({
   isOpen,
@@ -42,6 +44,7 @@ export default function Sidebar({
   // The Assistant screen: an app-only conversation over projects, chats and
   // memories. Optional for the same reason as Sites.
   onOpenAssistant,
+  onOpenActivity,
   onOpenSettings,
   onDeleteSession,
   onShareSession,
@@ -566,6 +569,26 @@ export default function Sidebar({
               <span>{t("common.sidebar.assistant")}</span>
             </button>
           )}
+
+          {typeof onOpenActivity === "function" && (
+            <button
+              type="button"
+              className={`new-chat-btn assistant-nav-btn${
+                activeView === "activity" ? " active" : ""
+              }`}
+              onClick={onOpenActivity}
+              title={t("common.sidebar.activityTitle")}
+              aria-current={activeView === "activity" ? "page" : undefined}
+            >
+              <Clock3
+                className="new-chat-icon"
+                size={16}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>{t("common.sidebar.activity")}</span>
+            </button>
+          )}
         </div>
 
         <div
@@ -964,6 +987,7 @@ export default function Sidebar({
         </div>
 
         <div className="sidebar-footer">
+          <NotificationsBell variant="expanded" />
           <SidebarProfileRow onOpenSettings={onOpenSettings} />
         </div>
       </div>
@@ -1054,6 +1078,21 @@ export default function Sidebar({
             </button>
           )}
 
+          {typeof onOpenActivity === "function" && (
+            <button
+              type="button"
+              className={`sidebar-rail-action${
+                activeView === "activity" ? " is-active" : ""
+              }`}
+              onClick={onOpenActivity}
+              title={t("common.sidebar.activityTitle")}
+              aria-label={t("common.sidebar.activity")}
+              aria-current={activeView === "activity" ? "page" : undefined}
+            >
+              <Clock3 size={20} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+
           <button
             ref={railSearchButtonRef}
             type="button"
@@ -1085,6 +1124,7 @@ export default function Sidebar({
         </nav>
 
         <div className="sidebar-rail-footer">
+          <NotificationsBell variant="rail" />
           <SidebarRailProfile onOpenSettings={onOpenSettings} />
         </div>
 

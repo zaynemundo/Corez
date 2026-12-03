@@ -19,6 +19,9 @@ shell stays interactive while Corez builds.
   by the build. Multiple builds can run in different chats at once.
 - The build chat's composer shows its stop control; stopping aborts that build
   only. Other chats are unaffected.
+- A durable `assistant_activity` row is written before the build starts,
+  updated while it runs, and marked completed/failed/canceled. The Activity
+  screen (sidebar → Activity) lists it with a Resume action after a refresh.
 - When the build finishes, the assistant message is appended through the same
   session state/persistence path as a normal turn (including the chat title
   refresh), the status line disappears and the sidebar dot clears.

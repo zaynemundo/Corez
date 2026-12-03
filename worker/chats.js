@@ -27,6 +27,10 @@ import {
   ingestChatMessage,
 } from "./assistant.js";
 import {
+  clearActivityForUser,
+  deleteActivityForChats,
+} from "./activity.js";
+import {
   applySmartCompact,
   buildWorkerCompactSummary,
   cleanupChatStorage,
@@ -624,6 +628,7 @@ export async function handleChats(request, env) {
       // Learned memory and the Assistant's own thread are part of the erased
       // account history: no derived summary may survive "clear history".
       await clearAssistantHistory(env, userId);
+      await clearActivityForUser(env, userId);
 
       return jsonResponse(200, { success: true, unpublishedSlugs });
     } catch (e) {
@@ -1025,6 +1030,7 @@ export async function handleChats(request, env) {
         chatId,
       ]);
       await deleteAssistantMemoriesForChats(env, userId, [chatId]);
+      await deleteActivityForChats(env, userId, [chatId]);
       await env.DB.prepare(
         "DELETE FROM chat_messages WHERE chat_id = ? AND user_id = ?",
       )

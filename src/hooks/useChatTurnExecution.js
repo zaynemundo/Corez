@@ -88,6 +88,9 @@ export function useChatTurnExecution({
   // Background runners must not overwrite the foreground turn's refresh
   // checkpoint with their own request.
   persistPendingRequest = true,
+  // Background runners use this to stream coarse progress into the durable
+  // Activity record without owning the foreground streaming UI.
+  onProgress = null,
 }) {
   const handleCloseCanvas = () => {
     userDismissedCanvasRef.current = true;
@@ -476,6 +479,7 @@ export function useChatTurnExecution({
       }
     };
 
+    let completedResponse = null;
     try {
       setStreamingContent("");
       if (savedCheckpoint?.thinking) {
@@ -495,10 +499,12 @@ export function useChatTurnExecution({
         controller.signal,
         (delta) => {
           setStreamingContent((prev) => (prev || "") + delta);
+          onProgress?.({ type: "delta", text: delta });
         },
         (phaseEvent) => {
           setSwarmVisible(phaseEvent.phase === "swarm-planning");
           setBuildPhase(phaseEvent.phase || null);
+          onProgress?.({ type: "phase", phase: phaseEvent.phase || null });
         },
         () => {
           // Keep the accumulated thinking on a retry: it is the checkpoint
@@ -518,6 +524,7 @@ export function useChatTurnExecution({
         },
         { attachments: attachmentsArg, rawPrompt: promptText },
       );
+      completedResponse = response;
       if (response) {
         const thinkingSeconds = thinkingStartedAtRef.current
           ? Math.max(
@@ -633,6 +640,7 @@ export function useChatTurnExecution({
         },
       );
     }
+    return completedResponse;
   };
 
   const handleReviseCode = (code) => {

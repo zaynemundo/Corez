@@ -3,13 +3,25 @@ import { useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import ChatInput from "../components/ChatInput";
 import ChatMessage from "../components/ChatMessage";
+import CorezPet from "../components/CorezPet.jsx";
 import { useI18n } from "../i18n/index.jsx";
+import {
+  getAssistantAvatars,
+  onAssistantAvatarsChange,
+} from "../utils/assistantPreferences.js";
 import {
   askAssistant,
   createAssistantAbortController,
   fetchAssistantMessages,
   fetchAssistantState,
+  postAssistantMessage,
 } from "../services/assistantService.js";
+import { createSchedule, notifyRemindersChanged } from "../services/scheduleService.js";
+import {
+  formatReminderDue,
+  isReminderRequest,
+  parseReminder,
+} from "../services/reminderParser.js";
 import "./Assistant.css";
 
 // The Assistant is text-only plus attachments: it reads the account's active
@@ -48,10 +60,12 @@ function normalizeServerMessage(message, fallback) {
  * A plain chat over the account's Corez history. The shell renders it only for
  * `/assistant`; it never enters the canvas, publish or export paths.
  */
-export default function Assistant() {
-  const { t } = useI18n();
+export default function Assistant({ user = null }) {
+  const { t, language } = useI18n();
   const [searchParams] = useSearchParams();
   const requestedProjectId = searchParams.get("project");
+  const [showAvatars, setShowAvatars] = useState(() => getAssistantAvatars());
+  const userInitial = String(user?.email || "You").trim().charAt(0).toUpperCase() || "Y";
 
   const [stateLoaded, setStateLoaded] = useState(false);
   const [projectId, setProjectId] = useState(null);
@@ -135,14 +149,117 @@ export default function Assistant() {
     };
   }, []);
 
+  useEffect(() => onAssistantAvatarsChange(setShowAvatars), []);
+
   const handleStop = () => {
     abortRef.current?.abort();
+  };
+
+  // A "/remind ..." (or "remind me ...") message schedules a real reminder
+  // instead of calling the model. The answer is deterministic, so the time and
+  // title can never be hallucinated; both turns are still saved to the thread.
+  const handleReminder = async (typed) => {
+    const parsed = parseReminder(typed);
+    const tempId = `assistant-reminder-${Date.now()}`;
+    const createdAt = new Date().toISOString();
+    setError("");
+    setInput("");
+    setStreamingAnswer("");
+    setMessages((previous) => [
+      ...previous,
+      { id: tempId, role: "user", content: typed, attachments: [], createdAt },
+    ]);
+
+    let answer;
+    if (!parsed.ok) {
+      answer =
+        parsed.reason === "past"
+          ? t("common.reminder.past")
+          : t("common.reminder.missingTime");
+    } else {
+      setLoading(true);
+      try {
+        await createSchedule({
+          title: parsed.title,
+          dueAt: new Date(parsed.dueAt).toISOString(),
+          projectId,
+          source: "assistant",
+        });
+        answer = t("common.reminder.set", {
+          title: parsed.title,
+          time: formatReminderDue(parsed.dueAt, language),
+        });
+        notifyRemindersChanged();
+      } catch (err) {
+        setMessages((previous) =>
+          previous.filter((message) => message.id !== tempId),
+        );
+        setError(friendlyError(err, t));
+        setLoading(false);
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    try {
+      const userResult = await postAssistantMessage({
+        projectId,
+        role: "user",
+        content: typed,
+      });
+      const assistantResult = await postAssistantMessage({
+        projectId,
+        role: "assistant",
+        content: answer,
+      });
+      setMessages((previous) => [
+        ...previous.filter((message) => message.id !== tempId),
+        normalizeServerMessage(userResult?.message, {
+          id: `${tempId}-user`,
+          role: "user",
+          content: typed,
+          attachments: [],
+          createdAt,
+        }),
+        normalizeServerMessage(assistantResult?.message, {
+          id: `${tempId}-assistant`,
+          role: "assistant",
+          content: answer,
+          createdAt: new Date().toISOString(),
+        }),
+      ]);
+    } catch {
+      // The reminder itself may already exist; keep the local turns visible and
+      // say plainly that the thread copy was not saved.
+      setMessages((previous) => [
+        ...previous.filter((message) => message.id !== tempId),
+        {
+          id: `${tempId}-user`,
+          role: "user",
+          content: typed,
+          attachments: [],
+          createdAt,
+        },
+        {
+          id: `${tempId}-assistant`,
+          role: "assistant",
+          content: answer,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setError(t("common.reminder.saveFailed"));
+    }
   };
 
   const handleSend = async (text, filesArg = []) => {
     const typed = String(text || "").trim();
     const files = Array.isArray(filesArg) ? filesArg : [];
     if ((!typed && files.length === 0) || loading || !stateLoaded) return;
+    if (files.length === 0 && isReminderRequest(typed)) {
+      await handleReminder(typed);
+      return;
+    }
     const query = typed || "Describe the attached image(s).";
     const displayFiles = files.map(
       ({ id, name, type, size, thumb, assetUrl, assetKey, content }) => ({
@@ -285,17 +402,31 @@ export default function Assistant() {
           <div className="assistant-messages" role="log">
             {messages.map((message, index) => (
               <div
-                className="assistant-message"
+                className={`assistant-message${showAvatars ? " has-avatar" : ""} ${message.role}`}
                 key={message.id || `${message.role}-${index}`}
               >
-                <ChatMessage
-                  message={{
-                    role: message.role,
-                    content: message.content,
-                    attachments: message.attachments || [],
-                  }}
-                  readOnly
-                />
+                {showAvatars && (
+                  <span
+                    className={`assistant-avatar ${message.role}`}
+                    aria-hidden="true"
+                  >
+                    {message.role === "assistant" ? (
+                      <CorezPet still />
+                    ) : (
+                      userInitial
+                    )}
+                  </span>
+                )}
+                <div className="assistant-message-content">
+                  <ChatMessage
+                    message={{
+                      role: message.role,
+                      content: message.content,
+                      attachments: message.attachments || [],
+                    }}
+                    readOnly
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -303,17 +434,24 @@ export default function Assistant() {
 
         {loading && (
           <div
-            className="assistant-streaming"
+            className={`assistant-streaming${showAvatars ? " has-avatar" : ""}`}
             aria-live="polite"
             aria-label={t("common.assistant.thinking")}
           >
-            <ChatMessage
-              message={{
-                role: "assistant",
-                content: streamingAnswer || t("common.assistant.thinking"),
-              }}
-              readOnly
-            />
+            {showAvatars && (
+              <span className="assistant-avatar assistant" aria-hidden="true">
+                <CorezPet still mood="working" />
+              </span>
+            )}
+            <div className="assistant-message-content">
+              <ChatMessage
+                message={{
+                  role: "assistant",
+                  content: streamingAnswer || t("common.assistant.thinking"),
+                }}
+                readOnly
+              />
+            </div>
           </div>
         )}
         <div ref={endRef} />

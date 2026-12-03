@@ -147,6 +147,141 @@ describe('Corez Assistant memory API', () => {
     expect(body.activeProjectId).toBe(project.id);
   });
 
+  it('answers “is it live?” from the publish record, not from chat text', async () => {
+    const project = await createProject(alice, 'Published Project');
+    const chat = await createChat(alice, 'Coffee site build', project.id);
+    await append(alice, chat.id, 'Build a coffee landing page.');
+
+    env.ASSET_BUCKET = {
+      async list({ prefix }) {
+        if (prefix === 'users/alice/publish/') {
+          return {
+            objects: [{ key: 'users/alice/publish/coffee-shop.json' }],
+            truncated: false,
+          };
+        }
+        return { objects: [], truncated: false };
+      },
+      async get(key) {
+        if (key !== 'users/alice/publish/coffee-shop.json') return null;
+        return {
+          async text() {
+            return JSON.stringify({
+              html: '<!doctype html><html><body>Coffee</body></html>',
+              slug: 'coffee-shop',
+              sessionId: chat.id,
+              ownerUserId: 'alice',
+              title: 'Coffee site',
+              createdAt: '2026-12-03T10:00:00.000Z',
+            });
+          },
+        };
+      },
+    };
+
+    const { body } = await ask('Is the coffee site live?', project.id);
+    expect(body.context).toContain('PUBLISHED REVISIONS');
+    expect(body.context).toContain('/coffee-shop');
+    expect(body.context).toContain('only source of truth');
+    expect(body.context).not.toMatch(/PUBLISHED REVISIONS[\s\S]*no published page found/i);
+  });
+
+  it('finds a decision on the 101st chat, past the sidebar listing cap', async () => {
+    const project = await createProject(alice, 'Big History');
+    const base = Date.now() - 200 * 86_400_000;
+    for (let i = 1; i <= 101; i += 1) {
+      const chatId = `bulk_chat_${String(i).padStart(3, '0')}`;
+      const createdAt = base + i * 60_000;
+      await db
+        .prepare(
+          'INSERT INTO chats (id, user_id, title, created_at, updated_at, project_id) VALUES (?,?,?,?,?,?)',
+        )
+        .bind(chatId, 'alice', `Bulk chat ${i}`, createdAt, createdAt, project.id)
+        .run();
+      await db
+        .prepare(
+          'INSERT INTO chat_messages (id, chat_id, user_id, role, content, created_at) VALUES (?,?,?,?,?,?)',
+        )
+        .bind(
+          `bulk_msg_${i}`,
+          chatId,
+          'alice',
+          'user',
+          i === 101
+            ? 'Use the harbour palette for the header.'
+            : `Ordinary note number ${i} about layout spacing.`,
+          createdAt,
+        )
+        .run();
+    }
+
+    const { body } = await ask(
+      'What did we decide about the harbour palette?',
+      project.id,
+    );
+    expect(body.context).toContain('harbour palette');
+    expect(body.sources.some((source) => source.chatId === 'bulk_chat_101')).toBe(
+      true,
+    );
+  });
+
+  it('finds and prefers a correction after message 500 in one long thread', async () => {
+    const project = await createProject(alice, 'Long Thread');
+    const chat = await createChat(alice, 'Long thread', project.id);
+    const base = Date.now() - 10_000_000;
+    for (let i = 1; i <= 502; i += 1) {
+      const content =
+        i === 501
+          ? 'Use caldera green for the checkout button.'
+          : i === 502
+            ? 'Actually use basin blue for the checkout button instead.'
+            : `Filler message ${i} with no durable decision.`;
+      await db
+        .prepare(
+          'INSERT INTO chat_messages (id, chat_id, user_id, role, content, created_at) VALUES (?,?,?,?,?,?)',
+        )
+        .bind(
+          `long_msg_${String(i).padStart(3, '0')}`,
+          chat.id,
+          'alice',
+          'user',
+          content,
+          base + i,
+        )
+        .run();
+    }
+
+    const { body } = await ask(
+      'What did we decide about the checkout button?',
+      project.id,
+    );
+    expect(body.context).toContain('basin blue');
+    expect(body.context).toContain('caldera green');
+    const basinAt = body.context.indexOf('basin blue');
+    const calderaAt = body.context.indexOf('caldera green');
+    expect(basinAt).toBeGreaterThanOrEqual(0);
+    expect(calderaAt).toBeGreaterThanOrEqual(0);
+    expect(basinAt).toBeLessThan(calderaAt);
+  });
+
+  it('moves a learned decision with a chat between projects', async () => {
+    const alpha = await createProject(alice, 'Alpha Move');
+    const beta = await createProject(alice, 'Beta Move');
+    const chat = await createChat(alice, 'Moved build', alpha.id);
+    await append(alice, chat.id, 'Use cobalt for the header.');
+
+    const moved = await call(`/api/projects/${beta.id}/chats`, {
+      method: 'PUT',
+      cookie: alice,
+      body: { chatId: chat.id },
+    });
+    expect(moved.status).toBe(200);
+
+    const { body } = await ask('What colour do we use for the header?', beta.id);
+    expect(body.context).toContain('cobalt');
+    expect(body.context).toContain('Beta Move');
+  });
+
   it('prefers a newer correction over the older decision it overrides', async () => {
     const project = await createProject(alice, 'Landing Page');
     const chat = await createChat(alice, 'Pricing section build', project.id);

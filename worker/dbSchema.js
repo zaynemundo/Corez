@@ -288,6 +288,63 @@ export const TABLE_ASSISTANT_MESSAGES = `CREATE TABLE IF NOT EXISTS assistant_me
      created_at INTEGER NOT NULL
    )`;
 
+// Durable record of background work. The chat turn is the execution lane; this
+// table is the product-visible Activity history (requested, running, awaiting
+// approval, completed, failed, canceled) that survives a refresh.
+export const TABLE_ASSISTANT_ACTIVITY = `CREATE TABLE IF NOT EXISTS assistant_activity (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     project_id TEXT,
+     chat_id TEXT NOT NULL,
+     kind TEXT NOT NULL DEFAULT 'build',
+     title TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'requested',
+     detail TEXT,
+     result_summary TEXT,
+     error TEXT,
+     metadata TEXT,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     started_at INTEGER,
+     finished_at INTEGER
+   )`;
+
+// User-scheduled reminders. A reminder is its own object, not a chat message:
+// it survives the chat that created it, is delivered once by the cron sweep
+// (or opportunistically when the owner polls notifications), and keeps its
+// project scope so Assistant retrieval can stay project-aware.
+export const TABLE_ASSISTANT_SCHEDULES = `CREATE TABLE IF NOT EXISTS assistant_schedules (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     project_id TEXT,
+     chat_id TEXT,
+     title TEXT NOT NULL,
+     note TEXT,
+     due_at INTEGER NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pending',
+     source TEXT NOT NULL DEFAULT 'manual',
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     delivered_at INTEGER,
+     completed_at INTEGER
+   )`;
+
+// In-app notification inbox. Rows are created by the due-reminder sweep; the
+// client polls them for the bell badge and the desktop alert. A partial unique
+// index on schedule_id makes delivery idempotent: a repeated sweep can never
+// notify the same reminder twice.
+export const TABLE_ASSISTANT_NOTIFICATIONS = `CREATE TABLE IF NOT EXISTS assistant_notifications (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     kind TEXT NOT NULL DEFAULT 'schedule_due',
+     title TEXT NOT NULL,
+     body TEXT,
+     link TEXT,
+     schedule_id TEXT,
+     read_at INTEGER,
+     created_at INTEGER NOT NULL
+   )`;
+
 // ---------------------------------------------------------------------------
 // Indexes (CREATE INDEX IF NOT EXISTS)
 // ---------------------------------------------------------------------------
@@ -354,6 +411,22 @@ export const INDEX_ASSISTANT_MEMORIES_USER_PROJECT = `CREATE INDEX IF NOT EXISTS
 export const INDEX_ASSISTANT_MEMORIES_SOURCE_CHAT = `CREATE INDEX IF NOT EXISTS idx_assistant_memories_source_chat ON assistant_memories(user_id, source_chat_id)`;
 
 export const INDEX_ASSISTANT_MESSAGES_USER_PROJECT = `CREATE INDEX IF NOT EXISTS idx_assistant_messages_user_project ON assistant_messages(user_id, project_id, created_at ASC)`;
+
+export const INDEX_ASSISTANT_ACTIVITY_USER_UPDATED = `CREATE INDEX IF NOT EXISTS idx_assistant_activity_user_updated ON assistant_activity(user_id, updated_at DESC)`;
+
+export const INDEX_ASSISTANT_ACTIVITY_USER_STATUS = `CREATE INDEX IF NOT EXISTS idx_assistant_activity_user_status ON assistant_activity(user_id, status, updated_at DESC)`;
+
+export const INDEX_ASSISTANT_ACTIVITY_CHAT = `CREATE INDEX IF NOT EXISTS idx_assistant_activity_chat ON assistant_activity(user_id, chat_id, updated_at DESC)`;
+
+export const INDEX_ASSISTANT_SCHEDULES_USER_STATUS_DUE = `CREATE INDEX IF NOT EXISTS idx_assistant_schedules_user_status_due ON assistant_schedules(user_id, status, due_at)`;
+
+export const INDEX_ASSISTANT_SCHEDULES_DUE = `CREATE INDEX IF NOT EXISTS idx_assistant_schedules_due ON assistant_schedules(status, due_at)`;
+
+export const INDEX_ASSISTANT_NOTIFICATIONS_USER_CREATED = `CREATE INDEX IF NOT EXISTS idx_assistant_notifications_user_created ON assistant_notifications(user_id, created_at DESC)`;
+
+export const INDEX_ASSISTANT_NOTIFICATIONS_USER_UNREAD = `CREATE INDEX IF NOT EXISTS idx_assistant_notifications_user_unread ON assistant_notifications(user_id, read_at)`;
+
+export const INDEX_ASSISTANT_NOTIFICATIONS_SCHEDULE = `CREATE UNIQUE INDEX IF NOT EXISTS idx_assistant_notifications_schedule ON assistant_notifications(schedule_id) WHERE schedule_id IS NOT NULL`;
 
 // ---------------------------------------------------------------------------
 // Column migrations (idempotent ALTER TABLE; "duplicate column name" on
@@ -538,12 +611,23 @@ export const ASSISTANT_SCHEMA = Object.freeze({
     TABLE_ASSISTANT_MEMORIES,
     TABLE_ASSISTANT_SETTINGS,
     TABLE_ASSISTANT_MESSAGES,
+    TABLE_ASSISTANT_ACTIVITY,
+    TABLE_ASSISTANT_SCHEDULES,
+    TABLE_ASSISTANT_NOTIFICATIONS,
   ],
   indexes: [
     INDEX_ASSISTANT_MEMORIES_USER_UPDATED,
     INDEX_ASSISTANT_MEMORIES_USER_PROJECT,
     INDEX_ASSISTANT_MEMORIES_SOURCE_CHAT,
     INDEX_ASSISTANT_MESSAGES_USER_PROJECT,
+    INDEX_ASSISTANT_ACTIVITY_USER_UPDATED,
+    INDEX_ASSISTANT_ACTIVITY_USER_STATUS,
+    INDEX_ASSISTANT_ACTIVITY_CHAT,
+    INDEX_ASSISTANT_SCHEDULES_USER_STATUS_DUE,
+    INDEX_ASSISTANT_SCHEDULES_DUE,
+    INDEX_ASSISTANT_NOTIFICATIONS_USER_CREATED,
+    INDEX_ASSISTANT_NOTIFICATIONS_USER_UNREAD,
+    INDEX_ASSISTANT_NOTIFICATIONS_SCHEDULE,
   ],
   columns: [],
 });
@@ -578,6 +662,9 @@ export const ALL_TABLES = Object.freeze([
   TABLE_ASSISTANT_MEMORIES,
   TABLE_ASSISTANT_SETTINGS,
   TABLE_ASSISTANT_MESSAGES,
+  TABLE_ASSISTANT_ACTIVITY,
+  TABLE_ASSISTANT_SCHEDULES,
+  TABLE_ASSISTANT_NOTIFICATIONS,
 ]);
 
 /** Every index. */
@@ -612,6 +699,14 @@ export const ALL_INDEXES = Object.freeze([
   INDEX_ASSISTANT_MEMORIES_USER_PROJECT,
   INDEX_ASSISTANT_MEMORIES_SOURCE_CHAT,
   INDEX_ASSISTANT_MESSAGES_USER_PROJECT,
+  INDEX_ASSISTANT_ACTIVITY_USER_UPDATED,
+  INDEX_ASSISTANT_ACTIVITY_USER_STATUS,
+  INDEX_ASSISTANT_ACTIVITY_CHAT,
+  INDEX_ASSISTANT_SCHEDULES_USER_STATUS_DUE,
+  INDEX_ASSISTANT_SCHEDULES_DUE,
+  INDEX_ASSISTANT_NOTIFICATIONS_USER_CREATED,
+  INDEX_ASSISTANT_NOTIFICATIONS_USER_UNREAD,
+  INDEX_ASSISTANT_NOTIFICATIONS_SCHEDULE,
 ]);
 
 /** Every column migration, deduplicated. */

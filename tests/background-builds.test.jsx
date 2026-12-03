@@ -102,6 +102,9 @@ describe("background build indicators", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("bg-1"));
     expect(hookState.send).toHaveBeenCalledWith(job.prompt, []);
-    expect(registerStop).toHaveBeenCalledWith("bg-1", hookState.stop);
+    expect(registerStop).toHaveBeenCalledWith("bg-1", expect.any(Function));
+    const requestStop = registerStop.mock.calls[0][1];
+    requestStop();
+    expect(hookState.stop).toHaveBeenCalled();
   });
 });

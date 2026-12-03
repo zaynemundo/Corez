@@ -166,6 +166,52 @@
   min-width: 0;
 }
 
+.assistant-message-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.assistant-message.has-avatar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.assistant-message.has-avatar.user {
+  flex-direction: row-reverse;
+}
+
+.assistant-avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.assistant-avatar .corez-pet {
+  width: 32px;
+  height: 32px;
+}
+
+.assistant-avatar.user {
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.assistant-streaming.has-avatar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
 .assistant-streaming {
   width: 100%;
   max-width: 720px;

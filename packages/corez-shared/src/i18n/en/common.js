@@ -158,10 +158,78 @@ export default {
     errorGeneric: "Something went wrong. Try again.",
   },
 
+  // Scheduled reminders created from the Assistant composer ("/remind ...").
+  reminder: {
+    set: "Reminder set for {time}: {title}. I'll notify you when it's due.",
+    missingTime:
+      "Tell me when — for example: /remind tomorrow 9:00 check the pricing page.",
+    past: "That time has already passed. Choose a future time.",
+    saveFailed:
+      "The reminder may be set, but this conversation could not be saved.",
+  },
+
+  // The bell, the reminder list and the notification inbox around it.
+  notifications: {
+    title: "Notifications",
+    open: "Open notifications",
+    openUnread: "Open notifications ({count} unread)",
+    close: "Close notifications",
+    empty: "Nothing yet. Due reminders appear here.",
+    inbox: "Inbox",
+    upcoming: "Upcoming reminders",
+    noUpcoming: "No reminders scheduled.",
+    markAllRead: "Mark all read",
+    clearRead: "Clear read",
+    enableDesktop: "Enable desktop alerts",
+    desktopTitle: "Desktop alerts",
+    desktopHint:
+      "Get a desktop alert when a reminder is due and Corez is in the background.",
+    desktopBlocked: "Desktop alerts are blocked in your browser settings.",
+    cancel: "Cancel reminder: {title}",
+    unread: "{count} unread",
+    error: "Could not load notifications.",
+  },
+
+  // Durable Activity: background work history plus memory controls. App-only.
+  activity: {
+    title: "Activity",
+    subtitle:
+      "Work Corez has run, and the memories it learned from your conversations.",
+    statusRequested: "Requested",
+    statusRunning: "Running",
+    statusNeedsApproval: "Needs approval",
+    statusCompleted: "Completed",
+    statusFailed: "Failed",
+    statusCanceled: "Canceled",
+    loading: "Loading activity…",
+    loadError: "Could not load Activity. Try again.",
+    actionError: "That action did not go through. Try again.",
+    workTitle: "Work",
+    workEmpty: "No background work yet.",
+    resume: "Resume",
+    openChat: "Open chat",
+    memoryTitle: "Memory",
+    crossChat: "Cross-chat memory",
+    crossChatHint:
+      "When this is off, the Assistant only uses memories from the active project.",
+    memoryEmpty: "Nothing learned yet.",
+    unassigned: "Unassigned",
+    openSource: "Open source chat",
+    memoryText: "Memory text",
+    save: "Save",
+    cancel: "Cancel",
+    edit: "Edit",
+    delete: "Delete",
+    showAvatars: "Show avatars in Assistant",
+  },
+
   sidebar: {
     collapse: "Collapse Sidebar",
     assistant: "Assistant",
     assistantTitle: "Ask the Assistant across your work",
+    activity: "Activity",
+    activityTitle: "Background work and memory",
+    notifications: "Notifications",
     newChat: "New Chat",
     newChatTitle: "New Chat Session",
     sites: "Sites",

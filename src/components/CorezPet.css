@@ -1,0 +1,132 @@
+/* Corez pet: an original inline-SVG companion for Activity. */
+.corez-pet {
+  width: 78px;
+  height: 78px;
+  flex: 0 0 auto;
+  color: var(--accent, #818cf8);
+}
+
+.corez-pet svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.corez-pet-shadow {
+  fill: rgba(0, 0, 0, 0.35);
+}
+
+.corez-pet-shell {
+  fill: var(--bg-secondary, #1b1b1f);
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+
+.corez-pet-ear {
+  fill: var(--bg-secondary, #1b1b1f);
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.corez-pet-eye {
+  fill: currentColor;
+  transform-origin: center;
+  animation: corez-pet-blink 5.2s infinite;
+}
+
+.corez-pet-mouth {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.corez-pet-cheek {
+  fill: currentColor;
+  opacity: 0.28;
+}
+
+.corez-pet-antenna path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.corez-pet-antenna circle {
+  fill: currentColor;
+  transform-origin: 71px 5px;
+  animation: corez-pet-antenna 2.8s ease-in-out infinite;
+}
+
+.corez-pet-idle .corez-pet-body {
+  transform-origin: 60px 100px;
+  animation: corez-pet-breathe 4.4s ease-in-out infinite;
+}
+
+.corez-pet-working .corez-pet-body {
+  transform-origin: 60px 100px;
+  animation: corez-pet-bob 1.3s ease-in-out infinite;
+}
+
+.corez-pet-working .corez-pet-antenna circle {
+  animation-duration: 0.9s;
+}
+
+@keyframes corez-pet-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.015);
+  }
+}
+
+@keyframes corez-pet-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1deg);
+  }
+}
+
+@keyframes corez-pet-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes corez-pet-antenna {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corez-pet-body,
+  .corez-pet-eye,
+  .corez-pet-antenna circle {
+    animation: none !important;
+  }
+}
+
+.corez-pet-still .corez-pet-body,
+.corez-pet-still .corez-pet-eye,
+.corez-pet-still .corez-pet-antenna circle {
+  animation: none !important;
+}

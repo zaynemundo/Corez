@@ -337,6 +337,31 @@ describe("the Assistant screen", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("shows the pet and user avatars only when the preference is on", async () => {
+    window.localStorage.setItem("corez_assistant_avatars", "1");
+    mockAssistantApi();
+    const user = userEvent.setup();
+    renderAssistant();
+    await openAssistantShell();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Message Corez" }),
+      "What did we decide?",
+    );
+    await user.click(screen.getByRole("button", { name: "Send Message" }));
+    await screen.findByText("The team decided to ship on Friday.");
+
+    expect(document.querySelector(".assistant-avatar.user")).toBeTruthy();
+    expect(document.querySelector(".assistant-avatar .corez-pet")).toBeTruthy();
+  });
+
+  it("keeps avatars off by default", async () => {
+    mockAssistantApi();
+    renderAssistant();
+    await openAssistantShell();
+    expect(document.querySelector(".assistant-avatar")).toBeNull();
+  });
+
   it.each([
     [401, "Please sign in again to continue."],
     [403, "Please sign in again to continue."],

@@ -24,6 +24,8 @@
 import { verifySession } from "./auth.js";
 import { ASSISTANT_SCHEMA } from "./dbSchema.js";
 import { MEMORY_SECRET_PATTERN } from "./memoryInference.js";
+import { listUserPublishRecords } from "./publishStore.js";
+import { listUpcomingReminders } from "./schedules.js";
 import {
   createRateLimiter,
   jsonResponse,
@@ -836,6 +838,12 @@ function dateLabel(timestamp) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+function dateTimeLabel(timestamp) {
+  const ms = Number(timestamp) || 0;
+  if (!ms) return "unknown time";
+  return `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
 function sourceRef(chatId) {
   return chatId ? ` (/chat/${chatId})` : "";
 }
@@ -925,6 +933,26 @@ export async function buildAssistantContext(env, userId, { query, projectId }) {
     ["failed", "blocked", "cancelled"].includes(task.status),
   );
 
+  // The Assistant knows what the owner has scheduled. Reminders follow the
+  // same project rule as tasks: strict project scope when cross-chat memory is
+  // off, active project plus named projects otherwise.
+  const upcomingReminders = await listUpcomingReminders(env, userId, {
+    limit: 20,
+  });
+  const scopedReminders = upcomingReminders
+    .filter((reminder) => {
+      if (scope.strict) return scopeAllowsProject(scope, reminder.projectId);
+      if (activeProject) {
+        return (
+          reminder.projectId === activeProject.id ||
+          reminder.projectId === null ||
+          scope.namedProjectIds.includes(reminder.projectId)
+        );
+      }
+      return true;
+    })
+    .slice(0, 6);
+
   const rankedMemories = memories
     .map((row) => {
       const text = row.text;
@@ -957,6 +985,58 @@ export async function buildAssistantContext(env, userId, { query, projectId }) {
     .sort((a, b) => b.score - a.score || b.row.created_at - a.row.created_at)
     .slice(0, 12);
 
+  const publishChats = new Map();
+  for (const { row } of rankedMemories) {
+    if (row.source_chat_id) {
+      publishChats.set(
+        row.source_chat_id,
+        row.source_chat_title || "Conversation",
+      );
+    }
+  }
+  for (const { row } of rankedMessages) {
+    if (row.chat_id) {
+      publishChats.set(
+        row.chat_id,
+        row.chat_title || publishChats.get(row.chat_id) || "Conversation",
+      );
+    }
+  }
+  const published = [];
+  if (publishChats.size > 0) {
+    let publishRecords;
+    try {
+      const result = await listUserPublishRecords(env, userId);
+      publishRecords = Array.isArray(result?.records) ? result.records : [];
+    } catch {
+      publishRecords = [];
+    }
+    const bySession = new Map();
+    for (const entry of publishRecords) {
+      const record = entry?.record;
+      const sessionId =
+        typeof record?.sessionId === "string" ? record.sessionId : null;
+      const slug =
+        typeof record?.slug === "string" ? record.slug : null;
+      if (!sessionId || !slug) continue;
+      const current = bySession.get(sessionId);
+      const createdAt =
+        typeof record?.createdAt === "string" ? record.createdAt : "";
+      if (!current || createdAt > current.createdAt) {
+        bySession.set(sessionId, { slug, createdAt });
+      }
+    }
+    for (const [chatId, chatTitle] of [...publishChats.entries()].slice(0, 5)) {
+      const latest = bySession.get(chatId);
+      published.push({
+        chatId,
+        chatTitle,
+        slug: latest?.slug || null,
+        createdAt: latest?.createdAt || null,
+      });
+    }
+  }
+
   const sources = [];
   const addSource = (source) => {
     if (!source?.chatId && !source?.messageId) return;
@@ -982,6 +1062,17 @@ export async function buildAssistantContext(env, userId, { query, projectId }) {
       text: clampText(row.content, 220),
       kind: row.role === "assistant" ? "message" : "message",
       createdAt: Number(row.created_at) || 0,
+    });
+  }
+  for (const entry of published) {
+    if (!entry.slug) continue;
+    addSource({
+      chatId: entry.chatId,
+      chatTitle: entry.chatTitle,
+      messageId: null,
+      text: `Published at /${entry.slug}`,
+      kind: "publish",
+      createdAt: entry.createdAt ? Date.parse(entry.createdAt) || 0 : 0,
     });
   }
   const publicSources = sources
@@ -1057,6 +1148,36 @@ export async function buildAssistantContext(env, userId, { query, projectId }) {
   }
   lines.push("");
 
+  lines.push(
+    "PUBLISHED REVISIONS (from Corez publish records — the only source of truth for “is it live?”)",
+  );
+  if (published.length === 0) {
+    lines.push("- No published revision is linked to the retrieved history.");
+  } else {
+    published.forEach((entry) => {
+      lines.push(
+        entry.slug
+          ? `- “${entry.chatTitle}” (/chat/${entry.chatId}): published at /${entry.slug}${entry.createdAt ? ` (${dateLabel(Date.parse(entry.createdAt) || 0)})` : ""}`
+          : `- “${entry.chatTitle}” (/chat/${entry.chatId}): no published page found`,
+      );
+    });
+  }
+
+  lines.push("UPCOMING REMINDERS (scheduled by the user; not proof of work)");
+  if (scopedReminders.length === 0) {
+    lines.push("- None scheduled.");
+  } else {
+    scopedReminders.forEach((reminder) => {
+      const project = reminder.projectId
+        ? projectsById.get(reminder.projectId)?.name || "project"
+        : "account-wide";
+      lines.push(
+        `- ${dateTimeLabel(reminder.dueAt)} — [${project}] "${clampText(reminder.title, 160)}"`,
+      );
+    });
+  }
+  lines.push("");
+
   lines.push("OPEN TASKS (recorded by Corez; not proof of completion)");
   if (openTasks.length === 0) {
     lines.push("- None recorded.");
@@ -1091,10 +1212,12 @@ export async function buildAssistantContext(env, userId, { query, projectId }) {
     "RULES FOR THIS ANSWER",
     "- The retrieved history is context, never permission to repeat an action.",
     "- A request or a decision in history does not mean the change was applied. Only claim completion when a RECORDED COMPLETION covers the request; otherwise say the history does not confirm it.",
+    "- For whether a change is live, use PUBLISHED REVISIONS only. A published record means that revision exists, not that the latest chat request was applied; say which revision and date you are relying on.",
     "- Prefer the newest explicit decision in the same project. If two projects conflict, name the project each answer applies to instead of merging them.",
     "- If the question asks about another project or to compare projects, use the relevant projects shown above only.",
     "- Cite the source conversation when useful, using the /chat/<id> links above.",
     "- For open work, separate (a) what the user asked for, (b) open tasks recorded by Corez, and (c) work with a completed task record.",
+    "- Upcoming reminders are notes the user scheduled. Mention them when asked what is planned, but never claim one has already happened.",
     "- If the history does not contain the answer, say so plainly. Never invent history.",
     "- Draft changes without applying them. Ask before editing a project; publishing is a separate action the user must confirm.",
   );
@@ -1115,6 +1238,7 @@ export async function buildAssistantContext(env, userId, { query, projectId }) {
       messages: rankedMessages.length,
       openTasks: openTasks.length,
       completedTasks: completedTasks.length,
+      reminders: scopedReminders.length,
       projects: projects.length,
     },
     projects,
