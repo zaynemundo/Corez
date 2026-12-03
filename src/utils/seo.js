@@ -90,6 +90,17 @@ export function routeMetaFor(pathname, { signedIn = false } = {}) {
     };
   }
 
+  if (path === "/film") {
+    return {
+      title: "Type it. — A Corez film",
+      description:
+        "The Corez signature film: one chat, four commands, every creation gets a link. A 23-second monochrome launch film, cut in 16:9 and 9:16.",
+      canonical: `${SITE_ORIGIN}/film`,
+      robots: "index, follow, max-image-preview:large",
+      ownTitle: false,
+    };
+  }
+
   // Checkout return: transactional, never a search result.
   if (path === "/payment/success") {
     return {

@@ -1,0 +1,410 @@
+/* /film — the public Corez signature-film page.
+   Deliberately monochrome and outside the app theme: this is the film's frame. */
+
+.film-page {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  width: 100%;
+  background: #000;
+  color: #f0f0f0;
+  color-scheme: dark;
+  font-family: var(--font-heading);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* #root is a fixed-height flex shell. This page is its own scroll container,
+   like .pricing-page; on desktop the shell is scaled, so mirror the
+   standalone-route enlargement so the page still fills the viewport. */
+@media (min-width: 768px) {
+  #root > .film-page {
+    height: 105.8201vh;
+    height: 105.8201dvh;
+  }
+}
+
+.film-page ::selection {
+  background: #f0f0f0;
+  color: #000;
+}
+
+.film-nav {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 40px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.film-logo {
+  font-family: "Outfit", var(--font-heading);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #f0f0f0;
+  text-decoration: none;
+}
+
+.film-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.film-nav-link {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #b4b4b4;
+  text-decoration: none;
+}
+
+.film-nav-link:hover {
+  color: #f0f0f0;
+}
+
+.film-nav-cta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f0f0f0;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 9px 16px;
+}
+
+.film-nav-cta:hover {
+  border-color: #f0f0f0;
+}
+
+.film-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 54px 40px 0;
+}
+
+.film-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #6f6f78;
+}
+
+.film-header {
+  padding: 32px 0 8px;
+}
+
+.film-title {
+  margin: 18px 0 20px;
+  font-family: "Outfit", var(--font-heading);
+  font-size: clamp(84px, 13.5vw, 190px);
+  font-weight: 800;
+  line-height: 0.84;
+  letter-spacing: -0.055em;
+}
+
+.film-lede {
+  margin: 0;
+  max-width: 560px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: #b4b4b4;
+}
+
+.film-player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0a0a0e;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.film-player--portrait {
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  border-radius: 16px;
+}
+
+.film-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.film-controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px 14px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.86), transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.film-player:hover .film-controls,
+.film-player:focus-within .film-controls {
+  opacity: 1;
+}
+
+.film-btn {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.55);
+  color: #f0f0f0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.film-btn:hover {
+  border-color: #f0f0f0;
+  background: rgba(20, 20, 24, 0.75);
+}
+
+.film-btn--ghost {
+  background: transparent;
+}
+
+.film-progress {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.film-progress > span {
+  position: absolute;
+  inset: 0;
+  background: #f0f0f0;
+  transform-origin: 0 50%;
+}
+
+.film-time {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: #b4b4b4;
+  white-space: nowrap;
+}
+
+.film-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #6f6f78;
+}
+
+.film-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: center;
+  gap: 80px;
+  margin-top: 104px;
+  padding-top: 76px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.film-heading {
+  margin: 16px 0 20px;
+  font-family: "Outfit", var(--font-heading);
+  font-size: clamp(42px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.film-body {
+  margin: 0;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #b4b4b4;
+}
+
+.film-actions {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 34px;
+}
+
+.film-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 14px 22px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #000;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.film-cta:hover {
+  background: #fff;
+}
+
+.film-link {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #b4b4b4;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  padding-bottom: 4px;
+}
+
+.film-link:hover {
+  color: #f0f0f0;
+}
+
+.film-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-top: 104px;
+  padding: 28px 0 44px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6f6f78;
+}
+
+.film-footer-links {
+  display: flex;
+  gap: 20px;
+}
+
+.film-footer a {
+  color: #6f6f78;
+  text-decoration: none;
+}
+
+.film-footer a:hover {
+  color: #f0f0f0;
+}
+
+/* Login page: the film is the front-door proof, but must not compete with auth. */
+.auth-film {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.auth-film-link {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid transparent;
+}
+
+.auth-film-link:hover {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+@media (hover: none) {
+  .film-controls {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .film-nav {
+    padding: 20px 20px 0;
+  }
+
+  .film-main {
+    padding: 36px 20px 0;
+  }
+
+  .film-title {
+    font-size: clamp(72px, 19vw, 130px);
+  }
+
+  .film-lede {
+    font-size: 16px;
+  }
+
+  .film-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 42px;
+    margin-top: 72px;
+    padding-top: 56px;
+  }
+
+  .film-player--portrait {
+    max-width: 320px;
+  }
+
+  .film-meta {
+    justify-content: flex-start;
+    gap: 8px 20px;
+  }
+
+  .film-footer {
+    margin-top: 72px;
+    justify-content: flex-start;
+  }
+
+  .film-actions {
+    gap: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-controls {
+    transition: none;
+  }
+}

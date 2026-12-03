@@ -24,6 +24,7 @@ import { PaymentSuccess } from "./pages/PaymentStatus";
 import Pricing from "./pages/Pricing";
 import Legal from "./pages/Legal";
 import SharedChat from "./pages/SharedChat";
+import Film from "./pages/Film";
 import CookieConsent from "./components/CookieConsent";
 import { startAnalytics, trackPageView } from "./services/analytics";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -820,7 +821,7 @@ function MainApp() {
 }
 
 const PUBLIC_ROUTES =
-  /^\/(?:login|admin|pricing|payment\/success|privacy|terms|cookies|refunds|privacy-policy|terms-and-conditions|cookie-policy|refund-policy|share\/chat\/[^/]+)\/?$/;
+  /^\/(?:login|admin|pricing|film|payment\/success|privacy|terms|cookies|refunds|privacy-policy|terms-and-conditions|cookie-policy|refund-policy|share\/chat\/[^/]+)\/?$/;
 
 function legalRoutes() {
   return [
@@ -923,6 +924,7 @@ function AppInner() {
       <Routes>
         <Route path="/" element={<Navigate to={loginTarget} replace />} />
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/film" element={<Film />} />
         <Route path="/login" element={<Login />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
@@ -946,6 +948,7 @@ function AppInner() {
       <Route path="/chat/:chatId" element={<MainApp />} />
       <Route path="/sites" element={<MainApp />} />
       <Route path="/pricing" element={<Pricing />} />
+      <Route path="/film" element={<Film />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/payment/success" element={<PaymentSuccess />} />
       <Route path="/share/chat/:token" element={<SharedChat />} />
@@ -959,7 +962,12 @@ function AppInner() {
 // public cookie banner.
 function AppCookieConsent() {
   const location = useLocation();
-  if (location.pathname === "/admin") return null;
+  // /film is a first-party marketing page with no non-essential storage: the
+  // analytics tracker stays consent-gated, the two videos are same-origin, and
+  // the banner would cover the film on first visit. The next route shows it.
+  if (location.pathname === "/admin" || location.pathname === "/film") {
+    return null;
+  }
   return <CookieConsent />;
 }
 
