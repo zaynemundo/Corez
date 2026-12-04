@@ -3,11 +3,11 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'artifacts/**', '.agents/skills/**', '.wrangler/**', 'deepseek-harness/**', 'src/utils/vendor/**', 'android/**', 'ios/**', 'resources/**', 'mobile/**']
+    ignores: ['dist/**', 'node_modules/**', 'artifacts/**', '.agents/skills/**', '.wrangler/**', 'deepseek-harness/**', 'src/utils/vendor/**', 'android/**', 'ios/**', 'resources/**', 'mobile/**', 'scratch/**']
   },
   js.configs.recommended,
   {
-    files: ['src/**/*.{js,jsx}', 'packages/**/*.{js,mjs}', 'scripts/**/*.mjs', 'vite.config.js', 'tests/**/*.{js,jsx,mjs}', 'scratch/**/*.{cjs,mjs}'],
+    files: ['src/**/*.{js,jsx}', 'packages/**/*.{js,mjs}', 'scripts/**/*.mjs', 'vite.config.js', 'tests/**/*.{js,jsx,mjs}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

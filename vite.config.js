@@ -120,7 +120,15 @@ export default defineConfig(async () => {
       setupFiles: ['./tests/setup.js'],
       // `mobile/` is a separate Expo project with its own Jest config; root
       // Vitest must not collect its tests (they use Jest globals).
-      exclude: ['**/node_modules/**', '**/dist/**', '**/deepseek-harness/**', '**/mobile/**'],
+      // `scratch/` holds gitignored local work copies; collecting their
+      // duplicated React trees breaks the suite with invalid hook calls.
+      exclude: [
+        '**/node_modules/**',
+        '**/dist/**',
+        '**/deepseek-harness/**',
+        '**/mobile/**',
+        '**/scratch/**',
+      ],
     },
   }
 })
