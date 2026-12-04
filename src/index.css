@@ -3592,15 +3592,13 @@ h6 {
   background-color: var(--bg-card);
 }
 
-/* The textarea draws no ring of its own (the composer frame would clip it);
-   keyboard focus is shown on the composer frame instead, so the whole control
-   reads as one focus target without changing the mouse-focus appearance. */
-.input-box:has(.chat-textarea:focus-visible) {
-  border-color: var(--text-primary);
-  outline: 2px solid var(--text-primary);
-  outline-offset: 2px;
-}
-
+/* A message box never draws a focus ring. Browsers match :focus-visible on a
+   text field even after a mouse click, so a ring wired to the field fired on
+   every click into the composer and read as a permanent highlight - a second
+   bright outline around the pill, on top of its own border. The caret is the
+   focus indicator, and the quiet focus-within tone above still marks which
+   composer is active. The field itself is reset too, so the global
+   :focus-visible ring can never paint inside the frame. */
 .chat-textarea:focus-visible {
   outline: none;
 }
