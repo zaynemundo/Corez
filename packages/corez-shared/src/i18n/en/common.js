@@ -143,13 +143,17 @@ export default {
   // projects, chats and learned memories. Nothing here is part of a published
   // site or exported artifact.
   assistant: {
-    title: "Assistant",
+    title: "Zayne",
+    subtitle:
+      "Your account-aware assistant across projects, chats and saved memories.",
     emptyTitle: "Ask anything",
     examplesLabel: "Example prompts",
     example1: "Summarize what I worked on this week",
     example2: "What did we decide about the launch?",
     example3: "Plan my next steps from my open tasks",
-    composerPlaceholder: "Message Corez…",
+    composerPlaceholder: "Message Zayne…",
+    composerAria: "Message Zayne",
+    composerStreaming: "Zayne is generating…",
     thinking: "Thinking…",
     stateLoading: "Opening…",
     messagesLoading: "Loading your conversation…",
@@ -211,7 +215,7 @@ export default {
     memoryTitle: "Memory",
     crossChat: "Cross-chat memory",
     crossChatHint:
-      "When this is off, the Assistant only uses memories from the active project.",
+      "When this is off, Zayne only uses memories from the active project.",
     memoryEmpty: "Nothing learned yet.",
     unassigned: "Unassigned",
     openSource: "Open source chat",
@@ -220,18 +224,20 @@ export default {
     cancel: "Cancel",
     edit: "Edit",
     delete: "Delete",
-    showAvatars: "Show avatars in Assistant",
+    showAvatars: "Show avatars in Zayne",
   },
 
   sidebar: {
     collapse: "Collapse Sidebar",
-    assistant: "Assistant",
-    assistantTitle: "Ask the Assistant across your work",
+    assistant: "Zayne",
+    assistantTitle: "Open Zayne — ask across your work",
     activity: "Activity",
     activityTitle: "Background work and memory",
     notifications: "Notifications",
     newChat: "New Chat",
     newChatTitle: "New Chat Session",
+    conversation: "Conversation",
+    newConversation: "New Conversation",
     sites: "Sites",
     sitesTitle: "Published sites — open or edit them",
     pinned: "Pinned",

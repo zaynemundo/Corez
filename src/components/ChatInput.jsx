@@ -116,6 +116,8 @@ export default function ChatInput({
    */
   variant = "composer",
   placeholder,
+  streamingPlaceholder,
+  ariaLabel,
   commandSuggestions = true,
   /**
    * Extra content under the composer, inside the same width-limited container
@@ -767,15 +769,19 @@ export default function ChatInput({
           onPaste={handleInputPaste}
           placeholder={
             isStreaming
-              ? t("chat.composer.placeholderStreaming")
+              ? streamingPlaceholder !== undefined
+                ? streamingPlaceholder
+                : t("chat.composer.placeholderStreaming")
               : placeholder !== undefined
                 ? placeholder
                 : t("chat.composer.placeholder")
           }
           aria-label={
-            isStreaming
-              ? t("chat.composer.ariaStreaming")
-              : t("chat.composer.ariaMessage")
+            ariaLabel !== undefined
+              ? ariaLabel
+              : isStreaming
+                ? t("chat.composer.ariaStreaming")
+                : t("chat.composer.ariaMessage")
           }
           rows={1}
         />

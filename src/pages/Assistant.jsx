@@ -350,10 +350,26 @@ export default function Assistant({ user = null }) {
     stateLoaded && !messagesLoading && !loading && messages.length === 0;
 
   return (
-    <section className="assistant-page" aria-label={t("common.assistant.title")}>
+    <section className="assistant-page" aria-labelledby="zayne-title">
+      <header className="assistant-header">
+        <div className="assistant-heading">
+          <h1 id="zayne-title">{t("common.assistant.title")}</h1>
+          <p>{t("common.assistant.subtitle")}</p>
+        </div>
+      </header>
+
       {error && (
         <div className="assistant-error" role="alert">
-          {error}
+          <span>{error}</span>
+          {stateLoaded && (
+            <button
+              type="button"
+              className="assistant-error-retry"
+              onClick={() => loadMessages()}
+            >
+              {t("common.action.retry")}
+            </button>
+          )}
         </div>
       )}
 
@@ -471,6 +487,8 @@ export default function Assistant({ user = null }) {
             commandSuggestions={false}
             variant={messages.length === 0 ? "hero" : "composer"}
             placeholder={t("common.assistant.composerPlaceholder")}
+            streamingPlaceholder={t("common.assistant.composerStreaming")}
+            ariaLabel={t("common.assistant.composerAria")}
           />
         </div>
       )}

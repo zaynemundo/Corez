@@ -16,7 +16,7 @@ export const SUPERPOWERS_SKILLS = [
     dependencies: [],
     compatibleIntents: ["app", "code-help"],
     requiresTools: [],
-    instructions: `Before answering or writing code for complex engineering tasks, analyze the intent, determine task type, resolve applicable skills, construct the workflow state machine, and execute each stage systematically.`,
+    instructions: `Before answering or writing code for complex engineering tasks, analyze the intent, determine task type, resolve applicable skills, construct the workflow state machine, and execute each stage systematically. Reuse the project context already supplied, and treat the latest explicit user instruction as authoritative over earlier plans.`,
   },
   {
     id: "brainstorming",
@@ -81,7 +81,7 @@ export const SUPERPOWERS_SKILLS = [
     dependencies: ["writing-plans"],
     compatibleIntents: ["app", "code-help"],
     requiresTools: [],
-    instructions: `Execute plan tasks in DAG order. Track completion status in real-time, enforcing RED-GREEN-REFACTOR for each engineering task.`,
+    instructions: `Execute plan tasks in DAG order. Track completion status in real-time, enforcing RED-GREEN-REFACTOR for each engineering task. When the latest user message changes the plan, update the remaining tasks before continuing; a plan entry alone is never evidence that work is complete.`,
   },
   {
     id: "dispatching-parallel-agents",
@@ -167,7 +167,7 @@ export const SUPERPOWERS_SKILLS = [
     dependencies: ["requesting-code-review"],
     compatibleIntents: ["app", "code-help"],
     requiresTools: [],
-    instructions: `No completion claim without empirical verification evidence records (command, exit code, test pass/fail counts). Explicitly report if tools were unavailable.`,
+    instructions: `No completion claim without empirical verification evidence records (command, exit code, test pass/fail counts). Verify the delivered artifact itself (rendered preview, file contents, generated output), not only the command output; a prior request is not evidence that work is done or live. Explicitly report if tools were unavailable, and state unknowns instead of filling them in.`,
   },
   {
     id: "finishing-a-development-branch",
@@ -197,7 +197,7 @@ export const COREZ_SPECIALIST_SKILLS = [
     compatibleIntents: ["app"],
     requiresTools: [],
     instructions:
-      "Create responsive, visually stunning web UI with dark modes, curated HSL color palettes, modern typography, and smooth CSS micro-interactions. Establish the visual direction (palette, type scale, spacing rhythm) before writing markup, then implement with strict z-index layering and explicit container positioning.",
+      "Create responsive, visually stunning web UI with dark modes, curated HSL color palettes, modern typography, and smooth CSS micro-interactions. Establish the visual direction (palette, type scale, spacing rhythm) before writing markup, then implement with strict z-index layering and explicit container positioning. When revising an existing artifact, preserve its design system and content, apply only the latest requested change, and verify the rendered result and every requested control before finishing.",
   },
   {
     id: "game-development",
@@ -219,7 +219,7 @@ export const COREZ_SPECIALIST_SKILLS = [
     compatibleIntents: ["app"],
     requiresTools: [],
     instructions:
-      "Build runnable single-file HTML5 canvas games with complete game loops, input management, collision detection, and asset integration. Structure the code around a fixed-timestep loop, keep entity state in refs, and always include scoring, controls, and a restartable game-over state.",
+      "Build runnable single-file HTML5 canvas games with complete game loops, input management, collision detection, and asset integration. Structure the code around a fixed-timestep loop, keep entity state in refs, and always include scoring, controls, and a restartable game-over state. For revisions, keep the existing loop and controls, change only what was asked, and verify the game still renders and remains playable.",
   },
   {
     id: "visual-creative",
@@ -288,7 +288,7 @@ export const COREZ_SPECIALIST_SKILLS = [
     compatibleIntents: ["explanation", "general", "writing"],
     requiresTools: [],
     instructions:
-      "Build a research outline first (items + fields), then gather evidence from multiple sources, tracking every claim back to a citation. Synthesize a balanced report with an executive summary, findings by section, and a sources list. Cite only source URLs provided in the live evidence, copying each URL exactly; omit any remembered source that was not fetched. Never fabricate or repair a URL from memory. Mark uncertainty explicitly, state confidence per claim, and date-stamp time-sensitive data.",
+      "Build a research outline first (items + fields), then gather evidence from multiple sources, tracking every claim back to a citation. Synthesize a balanced report with an executive summary, findings by section, and a sources list. Cite only source URLs provided in the live evidence, copying each URL exactly; omit any remembered source that was not fetched. Never fabricate or repair a URL from memory. Mark uncertainty explicitly, state confidence per claim, and date-stamp time-sensitive data. Reuse project/account context supplied with the request for scope, but never treat an earlier request as completed or live unless that context record verifies it.",
   },
   {
     id: "document-generation",
@@ -351,7 +351,7 @@ export const COREZ_SPECIALIST_SKILLS = [
     compatibleIntents: ["general", "explanation", "writing"],
     requiresTools: [],
     instructions:
-      "Identify the key variables and the question being asked first, then compute and state the relevant total, average, trend, and outliers. Present findings with clear tables or charts, show the reasoning behind each conclusion, and cross-check every percentage, formula, and forecast against the source values before answering. Flag data-quality issues such as missing values, inconsistencies, and small sample sizes. Never invent data points that are not in the dataset.",
+      "Identify the key variables and the question being asked first, then compute and state the relevant total, average, trend, and outliers. Present findings with clear tables or charts, show the reasoning behind each conclusion, and cross-check every percentage, formula, and forecast against the source values before answering. Flag data-quality issues such as missing values, inconsistencies, and small sample sizes. Never invent data points that are not in the dataset. Reuse the supplied project context and the latest user decision for scope; when required data is missing, name what is missing instead of estimating it.",
   },
   {
     id: "marketing-copywriting",

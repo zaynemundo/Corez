@@ -132,6 +132,31 @@
   font-size: 0.85rem;
 }
 
+.assistant-error > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.assistant-error-retry {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 0.7rem;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #f87171;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.assistant-error-retry:hover {
+  border-color: #f87171;
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+}
+
 /* The transcript scrolls; the empty state can use the free height. */
 .assistant-thread {
   flex: 1;
@@ -142,6 +167,10 @@
   gap: 1rem;
   padding: 1rem 1.5rem 0.5rem;
   scrollbar-width: thin;
+  /* Keep the reading column still when the transcript crosses the viewport
+     height and the scrollbar appears. */
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 
 .assistant-state {
@@ -599,7 +628,7 @@ html.theme-has-backgrounds .assistant-page {
   .assistant-header {
     /* The fixed sidebar toggle sits over the top-left of the content on
        mobile; leave room so it never covers the title. */
-    padding: 3.4rem 1rem 0.65rem;
+    padding: calc(3.4rem + env(safe-area-inset-top, 0px)) 1rem 0.65rem;
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
@@ -607,6 +636,11 @@ html.theme-has-backgrounds .assistant-page {
 
   .assistant-heading h1 {
     font-size: 1.3rem;
+  }
+
+  .assistant-heading p {
+    font-size: 0.8rem;
+    line-height: 1.45;
   }
 
   .assistant-header-actions {
@@ -652,7 +686,12 @@ html.theme-has-backgrounds .assistant-page {
   }
 
   .assistant-example {
+    min-height: 44px;
     padding: 0.7rem 0.75rem;
+  }
+
+  .assistant-error-retry {
+    min-height: 36px;
   }
 
   .assistant-memory-modal {
@@ -665,5 +704,15 @@ html.theme-has-backgrounds .assistant-page {
 
   .assistant-memory-source {
     margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-example,
+  .assistant-error-retry,
+  .assistant-memory-action,
+  .assistant-switch,
+  .assistant-switch-thumb {
+    transition: none !important;
   }
 }

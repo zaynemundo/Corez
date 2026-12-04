@@ -77,7 +77,7 @@ describe("closed sidebar navigation rail", () => {
     await user.click(railQueries.getByRole("button", { name: "Sites" }));
     expect(handlers.onOpenSites).toHaveBeenCalledTimes(1);
 
-    await user.click(railQueries.getByRole("button", { name: "Assistant" }));
+    await user.click(railQueries.getByRole("button", { name: "Zayne" }));
     expect(handlers.onOpenAssistant).toHaveBeenCalledTimes(1);
 
     await user.click(
@@ -97,7 +97,7 @@ describe("closed sidebar navigation rail", () => {
     expect(newChat.className).not.toContain("sidebar-rail-action-primary");
   });
 
-  it("places Sites and the Assistant above quick find in the rail", () => {
+  it("places Sites and Zayne above quick find in the rail", () => {
     const { railQueries } = renderRail();
     const nav = railQueries.getByRole("navigation", {
       name: "Primary navigation",
@@ -110,26 +110,26 @@ describe("closed sidebar navigation rail", () => {
       "New Chat",
       "New Conversation",
       "Sites",
-      "Assistant",
+      "Zayne",
       "Search chats",
       "Recents",
     ]);
   });
 
-  it("offers the Assistant from the full panel with the same label", async () => {
+  it("offers Zayne from the full panel with the same label", async () => {
     const user = userEvent.setup();
     const { handlers } = renderRail({ isOpen: true });
 
     // The rail is hidden from assistive tech while the panel is open, so this
     // is the full-width row by its own visible label.
-    await user.click(screen.getByRole("button", { name: "Assistant" }));
+    await user.click(screen.getByRole("button", { name: "Zayne" }));
     expect(handlers.onOpenAssistant).toHaveBeenCalledTimes(1);
   });
 
-  it("marks the rail's Assistant destination while that screen is open", () => {
+  it("marks the rail's Zayne destination while that screen is open", () => {
     const { railQueries } = renderRail({ activeView: "assistant" });
 
-    const assistant = railQueries.getByRole("button", { name: "Assistant" });
+    const assistant = railQueries.getByRole("button", { name: "Zayne" });
     expect(assistant.getAttribute("aria-current")).toBe("page");
     expect(assistant.className).toContain("is-active");
 

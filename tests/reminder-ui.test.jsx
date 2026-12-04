@@ -121,7 +121,7 @@ describe("Assistant reminders", () => {
     await screen.findByRole("heading", { name: "Ask anything" });
 
     await user.type(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
       "/remind tomorrow at 9am to check the pricing page",
     );
     await user.click(screen.getByRole("button", { name: "Send Message" }));
@@ -149,7 +149,7 @@ describe("Assistant reminders", () => {
     await screen.findByRole("heading", { name: "Ask anything" });
 
     await user.type(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
       "remind me to check the pricing page",
     );
     await user.click(screen.getByRole("button", { name: "Send Message" }));
@@ -173,7 +173,7 @@ describe("Assistant reminders", () => {
     await screen.findByRole("heading", { name: "Ask anything" });
 
     await user.type(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
       "What did we decide?",
     );
     await user.click(screen.getByRole("button", { name: "Send Message" }));

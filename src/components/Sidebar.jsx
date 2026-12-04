@@ -519,7 +519,7 @@ export default function Sidebar({
               setChatsOpen(true);
               onNewConversation?.();
             }}
-            title="Conversation"
+            title={t("common.sidebar.conversation")}
           >
             <MessagesSquare
               className="new-chat-icon"
@@ -527,7 +527,7 @@ export default function Sidebar({
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            <span>Conversation</span>
+            <span>{t("common.sidebar.conversation")}</span>
           </button>
 
           {typeof onOpenSites === "function" && (
@@ -1042,8 +1042,8 @@ export default function Sidebar({
               setChatsOpen(true);
               onNewConversation?.();
             }}
-            title="New Conversation"
-            aria-label="New Conversation"
+            title={t("common.sidebar.newConversation")}
+            aria-label={t("common.sidebar.newConversation")}
           >
             <MessagesSquare size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>

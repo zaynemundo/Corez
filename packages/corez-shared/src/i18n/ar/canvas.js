@@ -9,6 +9,7 @@ export default {
     preview: "معاينة",
     viewSource: "عرض الشيفرة المصدرية",
     backToPreview: "العودة إلى المعاينة",
+    deviceView: "جهاز المعاينة",
     desktopView: "عرض شاشة سطح المكتب",
     laptopView: "عرض الحاسوب المحمول (1366 × 768)",
     tableView: "عرض الجهاز اللوحي (768 × 1024)",

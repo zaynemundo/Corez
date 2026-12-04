@@ -19,6 +19,7 @@ export default {
     preview: "Preview",
     viewSource: "View source code",
     backToPreview: "Back to preview",
+    deviceView: "Preview device",
     desktopView: "Desktop Screen View",
     laptopView: "Laptop View (1366 × 768)",
     tableView: "Tablet View (768 × 1024)",

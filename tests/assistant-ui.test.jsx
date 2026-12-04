@@ -230,6 +230,9 @@ describe("the Assistant screen", () => {
     ).toHaveLength(3);
     expect(screen.queryByLabelText("Project")).toBeNull();
     expect(screen.queryByRole("button", { name: "Memory" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Zayne", level: 1 }),
+    ).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Assistant" })).toBeNull();
     expect(screen.queryByText("Ask across your projects, chats and saved memories")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -254,7 +257,7 @@ describe("the Assistant screen", () => {
     await openAssistantShell();
 
     await user.type(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
       "What did we decide?",
     );
     await user.click(screen.getByRole("button", { name: "Send Message" }));
@@ -317,7 +320,7 @@ describe("the Assistant screen", () => {
     await new Promise((resolve) => setTimeout(resolve, 80));
 
     await user.type(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
       "Summarize this file",
     );
     await user.click(screen.getByRole("button", { name: "Send Message" }));
@@ -345,7 +348,7 @@ describe("the Assistant screen", () => {
     await openAssistantShell();
 
     await user.type(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
       "What did we decide?",
     );
     await user.click(screen.getByRole("button", { name: "Send Message" }));
@@ -374,9 +377,10 @@ describe("the Assistant screen", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(message);
-    // The screen stays mounted and the composer remains usable.
+    // The screen stays mounted, offers a retry, and the composer remains usable.
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
     expect(
-      screen.getByRole("textbox", { name: "Message Corez" }),
+      screen.getByRole("textbox", { name: "Message Zayne" }),
     ).toBeTruthy();
   });
 });

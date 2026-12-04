@@ -121,7 +121,7 @@ describe("Activity screen", () => {
     renderActivity();
     await screen.findByText("Coffee landing page");
     const toggle = screen.getByRole("switch", {
-      name: "Show avatars in Assistant",
+      name: "Show avatars in Zayne",
     });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     await user.click(toggle);

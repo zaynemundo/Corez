@@ -2,8 +2,8 @@
 set -euo pipefail
 
 dataset="data/intents-dataset.json"
-model="src/data/intent-classifier-model.json"
-service="src/services/intentClassifier.js"
+model="packages/corez-shared/src/intent/intent-classifier-model.json"
+service="packages/corez-shared/src/intent/intentClassifier.js"
 
 fail() {
   printf 'FAIL: %s\n' "$1" >&2
@@ -41,7 +41,7 @@ grep -q '"passed":true' <<<"$evaluation_output" || fail "metric gates pass"
 
 # Task 4 node inference & dataset validation test suite
 node -e '
-import { classifyIntent, tokenize } from "./src/services/intentClassifier.js";
+import { classifyIntent, tokenize } from "./packages/corez-shared/src/intent/intentClassifier.js";
 import { analyzePublicUserIntent } from "./src/services/aiService.js";
 import { validateDataset } from "./scripts/train-intents.mjs";
 import fs from "node:fs";

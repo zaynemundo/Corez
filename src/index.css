@@ -1041,13 +1041,6 @@ h6 {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .history-item-working-dot {
-    animation: none;
-    opacity: 1;
-  }
-}
-
 /* The same indicator inside the chat that owns the background build. */
 .background-build-status {
   display: flex;
@@ -1067,13 +1060,6 @@ h6 {
   border-radius: 50%;
   background: var(--accent, #818cf8);
   animation: history-working-pulse 1.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .background-build-dot {
-    animation: none;
-    opacity: 1;
-  }
 }
 
 .history-item-menu {
@@ -1157,6 +1143,8 @@ h6 {
 @media (hover: none) {
   .history-menu-btn,
   .chat-pin-btn {
+    width: 32px;
+    height: 32px;
     opacity: 0.65;
     pointer-events: auto;
   }
@@ -1274,8 +1262,17 @@ h6 {
 
 @media (hover: none) {
   .sidebar-section-add {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
     opacity: 0.65;
     pointer-events: auto;
+  }
+
+  .project-new-chat-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
   }
 }
 
@@ -1690,6 +1687,7 @@ h6 {
   align-items: center;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  overscroll-behavior: contain;
 }
 
 .messages-scroll::-webkit-scrollbar {
@@ -3058,6 +3056,7 @@ h6 {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  min-height: 30px;
   padding: 0.25rem 0.45rem 0.25rem 0.15rem;
   margin-left: -0.15rem;
   background: none;
@@ -3593,6 +3592,19 @@ h6 {
   background-color: var(--bg-card);
 }
 
+/* The textarea draws no ring of its own (the composer frame would clip it);
+   keyboard focus is shown on the composer frame instead, so the whole control
+   reads as one focus target without changing the mouse-focus appearance. */
+.input-box:has(.chat-textarea:focus-visible) {
+  border-color: var(--text-primary);
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.chat-textarea:focus-visible {
+  outline: none;
+}
+
 /* The new-chat composer is a wider, softly rounded bar: the same controls with
    more presence. Corez keeps its restrained corners rather than an oversized
    pill (the same rule its cards and rows follow). */
@@ -3761,9 +3773,27 @@ h6 {
   display: flex;
   flex-direction: column;
   transition: var(--transition-normal);
+  animation: canvas-pane-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
   /* Anchors the absolutely-positioned publish-error toast to the pane rather
      than to the viewport. */
   position: relative;
+}
+
+/* The preview pane is mounted on demand, so a short, vertical fade gives the
+   split a direction without animating layout or blocking the first paint. */
+@keyframes canvas-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.canvas-header .code-btn {
+  min-height: 30px;
 }
 
 .canvas-pane.full-width {
@@ -5561,7 +5591,12 @@ h6 {
   }
 
   .messages-scroll {
-    padding: 0;
+    /* Clear the floating drawer toggle over the top-left of a transcript. */
+    padding-top: calc(2.75rem + env(safe-area-inset-top, 0px));
+  }
+
+  .chat-pane.new-chat .messages-scroll {
+    padding-top: 0;
   }
 
   .welcome-container {
@@ -5666,6 +5701,26 @@ h6 {
   .send-btn {
     width: 40px;
     height: 40px;
+  }
+
+  /* Touch targets on a phone: the composer attach control and message actions
+     grow to a comfortable tap size while the visual rhythm stays the same. */
+  .attach-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .message-action-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .thinking-panel-toggle {
+    min-height: 36px;
+  }
+
+  .canvas-header .code-btn {
+    min-height: 32px;
   }
 
   /* Allow the code action bar to wrap instead of overflowing */
@@ -5871,7 +5926,7 @@ h6 {
   }
 
   .messages-scroll {
-    padding: 0;
+    padding-top: calc(2.5rem + env(safe-area-inset-top, 0px));
   }
 
   .messages-inner {
@@ -5916,10 +5971,28 @@ h6 {
     animation: none !important;
     opacity: 0.75;
   }
+  /* Background work indicators stay visible but stop pulsing. */
+  .history-item-working-dot,
+  .background-build-dot {
+    animation: none !important;
+    opacity: 1;
+  }
   /* Settings spinner: keep the label, drop the rotation. */
   .spin,
   .spin-icon {
     animation: none !important;
+  }
+  /* The preview pane enters with a short fade; a reduced-motion user gets the
+     panel in place immediately. */
+  .canvas-pane {
+    animation: none !important;
+  }
+  .messages-inner,
+  .input-container {
+    transition: none !important;
+  }
+  .thinking-panel-chevron {
+    transition: none !important;
   }
 }
 
