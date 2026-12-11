@@ -30,6 +30,34 @@ export default {
     darkMode: "Dark mode",
   },
 
+  // Change password (Settings → General → Account). The row opens an inline
+  // form; `current` is re-verified on the server before anything is written,
+  // and `confirm` only has to match `new` in the browser.
+  password: {
+    action: "Change password",
+    hint: "Update your password",
+    current: "Current password",
+    new: "New password",
+    confirm: "Confirm password",
+    submit: "Update password",
+    saving: "Updating…",
+    cancel: "Cancel",
+    show: "Show password",
+    hide: "Hide password",
+    match: "Passwords match.",
+    mismatch: "Passwords do not match.",
+    tooShort: "Use at least 8 characters.",
+    same: "New password must be different from your current password.",
+    currentRequired: "Enter your current password.",
+    incorrect: "Current password is incorrect.",
+    success: "Password updated. Other devices have been signed out.",
+    noPassword:
+      "This account signs in with Google, so it has no password to change.",
+    failed: "Could not update your password. Try again.",
+    rateLimited: "Too many attempts. Wait a moment and try again.",
+    sessionExpired: "Your session expired. Sign in again.",
+  },
+
   // Appearance list (Settings → General). The light/dark rows and the saved
   // custom themes are one group; custom palettes are created from chat.
   theme: {

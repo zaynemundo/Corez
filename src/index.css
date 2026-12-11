@@ -4222,6 +4222,126 @@ h6 {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* Change password (Settings → General → Account). The row above is a
+   disclosure trigger; this is the form it opens, kept inside the same section
+   so the account flow never sends the user to a second dialog. */
+.settings-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.settings-password-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.settings-password-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.settings-password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+/* Password inputs are forced to direction: ltr in rtl.css, so the reveal
+   control stays on the physical right in both directions and this padding does
+   not need to flip. The selector is qualified by its wrapper because
+   `.form-input` is declared later in this sheet and would otherwise win the
+   padding and font-size, sliding long passwords under the reveal button.
+   `direction` is repeated here because rtl.css only matches `input[type=password]`
+   and the field becomes `type=text` while the password is revealed. */
+.settings-password-field .settings-password-input {
+  padding-right: 44px;
+  font-size: 13px;
+  direction: ltr;
+  text-align: left;
+}
+/* The reveal control sits inside the field, so an invalid password is marked on
+   the input itself rather than only by the message below it. */
+.settings-password-input[aria-invalid="true"] {
+  border-color: var(--market-negative);
+}
+.settings-password-reveal {
+  position: absolute;
+  right: 6px;
+  /* 26px keeps the target above the 24x24 minimum of WCAG 2.2 (2.5.8) while
+     staying visually inside the field. */
+  min-width: 26px;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.settings-password-reveal:hover {
+  color: var(--text-primary);
+}
+.settings-password-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.settings-password-hint.is-match {
+  color: var(--market-positive);
+}
+.settings-password-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--market-negative);
+}
+.settings-password-success {
+  margin: 0;
+  font-size: 12px;
+  color: var(--market-positive);
+}
+.settings-password-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.15rem;
+}
+.settings-password-cancel,
+.settings-password-submit {
+  min-height: 34px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+.settings-password-cancel {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+.settings-password-cancel:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+.settings-password-submit {
+  background: var(--text-primary);
+  border: 1px solid var(--text-primary);
+  color: var(--bg-primary);
+  font-weight: 600;
+}
+.settings-password-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .settings-actions {
   display: flex;
   flex-direction: column;

@@ -643,6 +643,147 @@ export async function handleAuth(request, env) {
     );
   }
 
+  // POST /api/auth/change-password — a signed-in account replaces its own
+  // password. The current password is re-verified here, not just the session: a
+  // stolen cookie (or a borrowed unlocked laptop) must not be enough to take the
+  // account over. Because that check is an online guessing surface, the route
+  // shares the login rate limiter; a wrong guess costs the same budget as a
+  // wrong login.
+  if (path === "/api/auth/change-password" && request.method === "POST") {
+    const sess = await verifySession(request, env);
+    if (!sess) {
+      return jsonResponse(401, {
+        error: "Not authenticated",
+        code: "not_authenticated",
+      });
+    }
+
+    // Charged AFTER authentication: an anonymous flood must not spend the
+    // caller's per-IP budget, and the check being protected is the password
+    // guess, which only exists for a signed-in request.
+    const retryAfter = authRateLimiter(request);
+    if (retryAfter !== null) {
+      return jsonResponse(
+        429,
+        {
+          error: "Too many attempts. Please wait a moment and try again.",
+          code: "rate_limited",
+        },
+        { "Retry-After": String(retryAfter) },
+      );
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse(400, { error: "Invalid JSON" });
+    }
+    // `JSON.parse` accepts `null`, numbers and arrays; reading a field off those
+    // would throw a TypeError and surface as an unhandled 500.
+    const payload = body && typeof body === "object" ? body : {};
+    const currentPassword = String(
+      payload.current_password ?? payload.currentPassword ?? "",
+    );
+    const newPassword = String(
+      payload.new_password ?? payload.newPassword ?? "",
+    );
+
+    if (!currentPassword || !newPassword) {
+      return jsonResponse(400, {
+        error: "Current and new password are required",
+        code: "password_fields_required",
+      });
+    }
+    // Same floor as signup and reset: 8 characters, no upper bound.
+    if (newPassword.length < 8) {
+      return jsonResponse(400, {
+        error: "Password must be at least 8 characters",
+        code: "password_too_short",
+      });
+    }
+    if (!env?.DB)
+      return jsonResponse(500, { error: "Auth database not configured" });
+
+    const user = await findUserById(env, sess.uid);
+    if (!user) {
+      return jsonResponse(401, {
+        error: "Not authenticated",
+        code: "not_authenticated",
+      });
+    }
+    // Google-only accounts have no password to verify, so there is nothing this
+    // endpoint could check the caller against.
+    if (!user.password_hash) {
+      return jsonResponse(400, {
+        error:
+          "This account signs in with Google, so it has no password to change.",
+        code: "no_password",
+      });
+    }
+    if (!(await verifyPassword(currentPassword, user.password_hash))) {
+      // 400, not 401: the caller IS authenticated, their body is wrong. A 401
+      // here would read as "signed out" to any client that redirects on session
+      // expiry, which is exactly the wrong reaction to a typo.
+      return jsonResponse(400, {
+        error: "Current password is incorrect",
+        code: "invalid_current_password",
+      });
+    }
+    // A no-op change would still revoke every other session, which reads as a
+    // lockout with no benefit. Refuse it instead of silently signing people out.
+    if (await verifyPassword(newPassword, user.password_hash)) {
+      return jsonResponse(400, {
+        error: "New password must be different from the current password",
+        code: "password_unchanged",
+      });
+    }
+
+    const now = Date.now();
+    const hash = await hashPassword(newPassword);
+    // Compare-and-swap on the hash that was just verified: two concurrent
+    // changes must not both commit, and the loser must not overwrite a password
+    // the user never saw. A guarded UPDATE that matches no rows is still a
+    // successful statement, so the row count is what decides.
+    let result;
+    try {
+      result = await env.DB.prepare(
+        "UPDATE users SET password_hash=?, password_changed_at=? WHERE id=? AND password_hash=?",
+      )
+        .bind(hash, now, user.id, user.password_hash)
+        .run();
+    } catch (e) {
+      console.warn("Password change failed:", safeErrorDetail(e));
+      return jsonResponse(500, {
+        error: "Could not update your password. Try again.",
+      });
+    }
+    if (!(Number(result?.meta?.changes) > 0)) {
+      return jsonResponse(409, {
+        error: "Your password was changed elsewhere. Sign in again and retry.",
+        code: "password_changed_elsewhere",
+      });
+    }
+
+    // `password_changed_at` is the revocation clock, so the write above has just
+    // invalidated every session issued before now — the caller's included. Mint
+    // a replacement so the device that proved the old password stays signed in,
+    // and so the native client gets a bearer token carrying the new claim.
+    const plan =
+      (user.plan && String(user.plan).trim().toLowerCase()) || "free";
+    const token = await createSessionToken(env, {
+      id: user.id,
+      email: user.email,
+      plan,
+      password_changed_at: now,
+    });
+    return sessionResponse(
+      request,
+      { ok: true, user: { id: user.id, email: user.email, plan } },
+      token,
+    );
+  }
+
   // GET /api/auth/google - redirect to Google OAuth
   if (path === "/api/auth/google" && request.method === "GET") {
     const clientId = env?.GOOGLE_CLIENT_ID;

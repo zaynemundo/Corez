@@ -15,6 +15,9 @@ import {
   ShieldCheck,
   Globe,
   Check,
+  KeyRound,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -68,6 +71,58 @@ function themePreviewStyle(theme) {
   };
 }
 
+// One password input with its own reveal toggle. The change-password form uses
+// three of these, and keeping the visibility per field means revealing the
+// current password does not also expose the confirmation the user is typing.
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  autoFocus,
+  invalid,
+  describedBy,
+  showLabel,
+  hideLabel,
+}) {
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <div className="settings-password-field">
+      <label className="settings-password-label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="settings-password-input-wrapper">
+        <input
+          id={id}
+          className="form-input settings-password-input"
+          type={revealed ? "text" : "password"}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete={autoComplete}
+          autoFocus={autoFocus}
+          spellCheck={false}
+          aria-invalid={invalid ? "true" : undefined}
+          aria-describedby={describedBy}
+        />
+        <button
+          type="button"
+          className="settings-password-reveal"
+          onClick={() => setRevealed((prev) => !prev)}
+          aria-label={`${revealed ? hideLabel : showLabel}: ${label}`}
+          title={revealed ? hideLabel : showLabel}
+        >
+          {revealed ? (
+            <EyeOff size={15} strokeWidth={1.5} />
+          ) : (
+            <Eye size={15} strokeWidth={1.5} />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsModal({
   isOpen,
   onClose,
@@ -97,7 +152,24 @@ export default function SettingsModal({
   const [category, setCategory] = useState(SETTINGS_CATEGORIES[0].id);
   const [usage, setUsage] = useState(null);
   const [themeDeleteFailed, setThemeDeleteFailed] = useState(false);
+  // Change-password form (Settings → General → Account). It opens inline rather
+  // than in a second dialog: the flow is three fields and one request.
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  // Which field the message belongs to, so the offending input is announced and
+  // marked invalid instead of only printing a line under the form.
+  const [passwordField, setPasswordField] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordDone, setPasswordDone] = useState(false);
   const tabRefs = useRef({});
+  const passwordTriggerRef = useRef(null);
+  // Identifies the in-flight change request. The dialog stays mounted while it
+  // is closed, so a response that arrives after the form was reset must not
+  // paint an error (or a success) onto a form the user has since reopened.
+  const passwordAttemptRef = useRef(0);
   const wasOpenRef = useRef(false);
   const titleId = "settings-modal-title";
 
@@ -153,6 +225,9 @@ export default function SettingsModal({
     if (wasOpenRef.current) return;
     wasOpenRef.current = true;
     setCategory(SETTINGS_CATEGORIES[0].id);
+    // A password form left open when the dialog was dismissed must not reappear
+    // holding the previous values.
+    resetPasswordForm();
     const firstTab = tabRefs.current[SETTINGS_CATEGORIES[0].id];
     if (firstTab && typeof firstTab.focus === "function") firstTab.focus();
   }, [isOpen]);
@@ -179,6 +254,157 @@ export default function SettingsModal({
     setThemeDeleteFailed(false);
     const deleted = await deleteCustomTheme(themeEntry.id);
     if (!deleted) setThemeDeleteFailed(true);
+  };
+
+  // Collapsing the form clears everything it held: a half-typed password must
+  // not survive closing the section. Bumping the attempt id also strands any
+  // request still in flight, so its late answer cannot land on a fresh form.
+  const resetPasswordForm = () => {
+    passwordAttemptRef.current += 1;
+    setPasswordOpen(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordBusy(false);
+    setPasswordField("");
+    setPasswordError("");
+    setPasswordDone(false);
+  };
+
+  const openPasswordForm = () => {
+    passwordAttemptRef.current += 1;
+    setPasswordDone(false);
+    setPasswordError("");
+    setPasswordField("");
+    setPasswordOpen(true);
+  };
+
+  // Closing returns focus to the disclosure row, so a keyboard user is not
+  // dropped at the top of the dialog when the form they were editing goes away.
+  const closePasswordForm = () => {
+    resetPasswordForm();
+    if (passwordTriggerRef.current) passwordTriggerRef.current.focus();
+  };
+
+  // Editing a field dismisses the previous complaint about it: a message that
+  // survives the correction reads as a second failure.
+  const editPasswordField = (setter) => (value) => {
+    setter(value);
+    setPasswordError("");
+    setPasswordField("");
+  };
+  const onCurrentPasswordChange = editPasswordField(setCurrentPassword);
+  const onNewPasswordChange = editPasswordField(setNewPassword);
+  const onConfirmPasswordChange = editPasswordField(setConfirmPassword);
+
+  // Client-side mirror of the server's rules. It runs first so the common
+  // mistakes (empty, too short, typo in the confirmation) never cost a request;
+  // the server still re-checks all of them, because a request can arrive from
+  // anywhere.
+  const findPasswordProblem = () => {
+    if (!currentPassword) {
+      return {
+        field: "current",
+        message: t("settings.password.currentRequired"),
+      };
+    }
+    if (newPassword.length < 8) {
+      return { field: "new", message: t("settings.password.tooShort") };
+    }
+    if (newPassword === currentPassword) {
+      return { field: "new", message: t("settings.password.same") };
+    }
+    if (confirmPassword !== newPassword) {
+      return { field: "confirm", message: t("settings.password.mismatch") };
+    }
+    return null;
+  };
+
+  const submitPasswordChange = async (event) => {
+    event.preventDefault();
+    if (passwordBusy) return;
+    const problem = findPasswordProblem();
+    if (problem) {
+      setPasswordField(problem.field);
+      setPasswordError(problem.message);
+      setPasswordDone(false);
+      return;
+    }
+    setPasswordBusy(true);
+    setPasswordField("");
+    setPasswordError("");
+    setPasswordDone(false);
+    const attempt = (passwordAttemptRef.current += 1);
+    try {
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      // The form was closed or reopened while this request was in flight: the
+      // answer belongs to a form that no longer exists.
+      if (attempt !== passwordAttemptRef.current) return;
+      if (!response.ok) {
+        const code = data?.code || "";
+        setPasswordField(
+          code === "invalid_current_password"
+            ? "current"
+            : code === "password_too_short" || code === "password_unchanged"
+              ? "new"
+              : "",
+        );
+        setPasswordError(passwordErrorMessage(code));
+        return;
+      }
+      // The server rotated the session cookie, so this device stays signed in
+      // while every other device has just been signed out.
+      setPasswordOpen(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordField("");
+      setPasswordError("");
+      setPasswordDone(true);
+      // The row that opened the form is still mounted, so focus goes back to it
+      // and the success message is announced instead of silently replacing the
+      // form under the cursor.
+      if (passwordTriggerRef.current) passwordTriggerRef.current.focus();
+    } catch {
+      if (attempt !== passwordAttemptRef.current) return;
+      setPasswordError(t("settings.password.failed"));
+    } finally {
+      if (attempt === passwordAttemptRef.current) setPasswordBusy(false);
+    }
+  };
+
+  // Server codes → the sentence the user reads. The server stays the authority
+  // on what went wrong; this table only decides how to say it. An unknown code
+  // (or a 500) falls back to the generic failure rather than the raw error.
+  const passwordErrorMessage = (code) => {
+    switch (code) {
+      case "invalid_current_password":
+        return t("settings.password.incorrect");
+      case "no_password":
+        return t("settings.password.noPassword");
+      case "password_too_short":
+        return t("settings.password.tooShort");
+      case "password_unchanged":
+        return t("settings.password.same");
+      case "rate_limited":
+        return t("settings.password.rateLimited");
+      // The change committed elsewhere, or the session died: either way the user
+      // has to sign in again before trying this password.
+      case "not_authenticated":
+      case "password_changed_elsewhere":
+        return t("settings.password.sessionExpired");
+      default:
+        return t("settings.password.failed");
+    }
   };
 
   // Standard tab-list keyboard model: arrows move and select, Home/End jump.
@@ -279,6 +505,133 @@ export default function SettingsModal({
               <span className="settings-profile-sub">{t("settings.general.signedIn")}</span>
             </div>
           </div>
+
+          {/* Change password is part of the account, not a category of its own:
+              one row that discloses one small form. */}
+          <button
+            type="button"
+            className="settings-row-btn"
+            ref={passwordTriggerRef}
+            aria-expanded={passwordOpen}
+            aria-controls="settings-password-form"
+            onClick={() => (passwordOpen ? closePasswordForm() : openPasswordForm())}
+          >
+            <span className="settings-row-left">
+              <KeyRound size={16} strokeWidth={1.5} />
+              <span>{t("settings.password.action")}</span>
+            </span>
+            <span className="settings-row-hint">{t("settings.password.hint")}</span>
+          </button>
+
+          {passwordOpen && (
+            <form
+              id="settings-password-form"
+              className="settings-password-form"
+              onSubmit={submitPasswordChange}
+              noValidate
+            >
+              <PasswordField
+                id="settings-password-current"
+                label={t("settings.password.current")}
+                value={currentPassword}
+                onChange={onCurrentPasswordChange}
+                autoComplete="current-password"
+                autoFocus
+                invalid={passwordField === "current"}
+                describedBy={
+                  passwordField === "current" ? "settings-password-error" : undefined
+                }
+                showLabel={t("settings.password.show")}
+                hideLabel={t("settings.password.hide")}
+              />
+              <PasswordField
+                id="settings-password-new"
+                label={t("settings.password.new")}
+                value={newPassword}
+                onChange={onNewPasswordChange}
+                autoComplete="new-password"
+                invalid={passwordField === "new"}
+                describedBy={
+                  passwordField === "new" ? "settings-password-error" : undefined
+                }
+                showLabel={t("settings.password.show")}
+                hideLabel={t("settings.password.hide")}
+              />
+              <PasswordField
+                id="settings-password-confirm"
+                label={t("settings.password.confirm")}
+                value={confirmPassword}
+                onChange={onConfirmPasswordChange}
+                autoComplete="new-password"
+                invalid={passwordField === "confirm"}
+                describedBy={
+                  passwordField === "confirm"
+                    ? "settings-password-error"
+                    : // Only reference the match receipt while it is rendered.
+                      confirmPassword && confirmPassword === newPassword
+                      ? "settings-password-match"
+                      : undefined
+                }
+                showLabel={t("settings.password.show")}
+                hideLabel={t("settings.password.hide")}
+              />
+              {/* Only shown once the confirmation matches, so it is a receipt for
+                  the check instead of a second error to read while typing. */}
+              {confirmPassword && confirmPassword === newPassword && (
+                <span
+                  className="settings-password-hint is-match"
+                  id="settings-password-match"
+                >
+                  {t("settings.password.match")}
+                </span>
+              )}
+              {passwordError && (
+                <p
+                  className="settings-password-error"
+                  id="settings-password-error"
+                  role="alert"
+                >
+                  {passwordError}
+                </p>
+              )}
+              <div className="settings-password-actions">
+                <button
+                  type="button"
+                  className="settings-password-cancel"
+                  onClick={closePasswordForm}
+                >
+                  {t("settings.password.cancel")}
+                </button>
+                <button
+                  type="submit"
+                  className="settings-password-submit"
+                  disabled={passwordBusy}
+                >
+                  {passwordBusy
+                    ? t("settings.password.saving")
+                    : t("settings.password.submit")}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {passwordDone && !passwordOpen && (
+            // Sighted confirmation. Hidden from the accessibility tree because
+            // the live region below is what announces the change, and reading
+            // the same sentence twice is noise.
+            <p className="settings-password-success" aria-hidden="true">
+              {t("settings.password.success")}
+            </p>
+          )}
+
+          {/* The live region exists before the success text does, so a screen
+              reader announces the change instead of dropping a message that was
+              inserted already filled in. Sighted users get the paragraph above. */}
+          <span className="sr-only" role="status" aria-live="polite">
+            {passwordDone && !passwordOpen
+              ? t("settings.password.success")
+              : ""}
+          </span>
         </div>
 
         <div className="settings-section">
