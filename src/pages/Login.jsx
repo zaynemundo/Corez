@@ -433,11 +433,6 @@ export default function Login() {
             )}
           </p>
         </div>
-        <div className="auth-film">
-          <Link to="/film" className="auth-film-link">
-            Watch the film <span aria-hidden="true">&rarr;</span>
-          </Link>
-        </div>
       </div>
     </div>
   );

@@ -328,32 +328,6 @@
   color: #f0f0f0;
 }
 
-/* Login page: the film is the front-door proof, but must not compete with auth. */
-.auth-film {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
-}
-
-.auth-film-link {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 2px;
-  border-bottom: 1px solid transparent;
-}
-
-.auth-film-link:hover {
-  color: var(--text-primary);
-  border-bottom-color: var(--text-primary);
-}
-
 @media (hover: none) {
   .film-controls {
     opacity: 1;

@@ -310,9 +310,6 @@ export default function Pricing() {
         <div className="pricing-nav-actions">
           {user ? (
             <>
-              <Link to="/film" className="pricing-nav-login">
-                Watch the film
-              </Link>
               <button
                 onClick={() => navigate("/")}
                 className="pricing-nav-close"
@@ -323,9 +320,6 @@ export default function Pricing() {
             </>
           ) : (
             <>
-              <Link to="/film" className="pricing-nav-login">
-                Watch the film
-              </Link>
               <button
                 onClick={() => navigate("/login")}
                 className="pricing-nav-login"
