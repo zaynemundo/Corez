@@ -10237,3 +10237,134 @@ html.theme-custom ::-webkit-scrollbar-thumb {
   font-size: 12px;
   line-height: 1.45;
 }
+
+/* Settings → Integrations (Canva Connect).
+   Depth comes from borders and surface steps only, like the rest of the
+   design system: no shadows are introduced here. */
+.settings-integration-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.settings-integration-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-integration-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  flex: 0 0 28px;
+}
+
+.settings-integration-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-integration-pill {
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.settings-integration-pill.is-ok {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.settings-integration-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.settings-integration-value {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.settings-integration-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-integration-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-integration-btn:hover {
+  background: var(--bg-tertiary);
+}
+
+.settings-integration-btn.is-primary {
+  background: var(--action-strong);
+  border-color: var(--action-strong);
+  color: var(--action-strong-contrast);
+}
+
+.settings-integration-btn.is-primary:hover {
+  background: var(--action-strong-hover);
+}
+
+.settings-integration-btn.is-quiet {
+  color: var(--text-secondary);
+}
+
+.settings-integration-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-integration-btn:focus-visible,
+.settings-integration-card button:focus-visible {
+  outline: 2px solid var(--border-hover);
+  outline-offset: 2px;
+}
+
+.settings-integration-fine {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.settings-integration-notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+

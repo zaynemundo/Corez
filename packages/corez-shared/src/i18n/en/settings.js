@@ -19,7 +19,31 @@ export default {
     general: "General",
     billing: "Billing",
     privacy: "Privacy",
+    integrations: "Integrations",
     label: "Settings categories",
+  },
+
+  // Settings → Integrations. Canva Connect is read-only design lookup.
+  integrations: {
+    title: "Integrations",
+    canvaConnect: "Connect Canva",
+    canvaConnected: "Connected",
+    canvaNeedsReconnect: "Reconnect needed",
+    canvaLoading: "Checking connection…",
+    canvaLoadError: "Could not read the connection state. Try again.",
+    canvaDisabled: "This integration is not enabled in this deployment.",
+    canvaDescribe:
+      "Lets Mimi find your Canva designs by title and open their view links. Corez never creates, edits, exports, shares or deletes a design.",
+    canvaScope: "Read-only design metadata (design:meta:read). Tokens are encrypted on the server.",
+    canvaExpired: "Canva authorisation expired. Reconnect to keep looking up designs.",
+    canvaReconnect: "Reconnect",
+    canvaReauthorise: "Re-authorise",
+    canvaDisconnect: "Disconnect",
+    canvaModelNote:
+      "Design titles and view links are sent to the model only when you ask Mimi to find a design.",
+    canvaConnectedNotice: "Canva is connected.",
+    canvaDeniedNotice: "Permission was not granted, so Canva was not connected.",
+    canvaErrorNotice: "The connection could not be completed.",
   },
 
   general: {

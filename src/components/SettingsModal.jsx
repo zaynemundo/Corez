@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   X,
@@ -35,9 +35,12 @@ import {
 // in General, money in Billing, and the choices that are about data in Privacy.
 // Published pages used to have their own category here; they now have the Sites
 // screen (sidebar), which lists, edits and unpublishes them — one home, not two.
+import CanvaIntegration from "./CanvaIntegration.jsx";
+
 const SETTINGS_CATEGORIES = [
   { id: "general", labelKey: "settings.tabs.general" },
   { id: "billing", labelKey: "settings.tabs.billing" },
+  { id: "integrations", labelKey: "settings.tabs.integrations" },
   { id: "privacy", labelKey: "settings.tabs.privacy" },
 ];
 
@@ -150,6 +153,31 @@ export default function SettingsModal({
   const [sub, setSub] = useState(null);
   const [subLoading, setSubLoading] = useState(false);
   const [category, setCategory] = useState(SETTINGS_CATEGORIES[0].id);
+
+  // The Integrations tab is only offered when an integration is enabled for
+  // this deployment. A permanently dead tab would be worse than no tab, so the
+  // category is filtered on the server's own answer (flag-gated, default off).
+  const [integrationsEnabled, setIntegrationsEnabled] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    fetch("/api/integrations/canva", {
+      credentials: "same-origin",
+      headers: { accept: "application/json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!cancelled) setIntegrationsEnabled(Boolean(body?.enabled));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+  const visibleCategories = useMemo(
+    () => SETTINGS_CATEGORIES.filter((entry) => entry.id !== "integrations" || integrationsEnabled),
+    [integrationsEnabled],
+  );
   const [usage, setUsage] = useState(null);
   const [themeDeleteFailed, setThemeDeleteFailed] = useState(false);
   // Change-password form (Settings → General → Account). It opens inline rather
@@ -409,7 +437,7 @@ export default function SettingsModal({
 
   // Standard tab-list keyboard model: arrows move and select, Home/End jump.
   const onTabsKeyDown = (event) => {
-    const ids = SETTINGS_CATEGORIES.map((entry) => entry.id);
+    const ids = visibleCategories.map((entry) => entry.id);
     const index = ids.indexOf(category);
     let nextIndex = null;
     if (event.key === "ArrowRight") nextIndex = (index + 1) % ids.length;
@@ -464,7 +492,7 @@ export default function SettingsModal({
               aria-label={t("settings.tabs.label")}
               onKeyDown={onTabsKeyDown}
             >
-              {SETTINGS_CATEGORIES.map((entry) => (
+              {visibleCategories.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
@@ -987,6 +1015,16 @@ export default function SettingsModal({
           </button>
         </div>
 
+          </div>
+
+          <div
+            className="settings-panel"
+            role="tabpanel"
+            id="settings-panel-integrations"
+            aria-labelledby="settings-tab-integrations"
+            hidden={category !== "integrations"}
+          >
+            <CanvaIntegration t={t} />
           </div>
 
           <div

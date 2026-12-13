@@ -52,6 +52,8 @@ import {
 } from "./resumeThinking.js";
 import { handleR2Assets, handleR2Apps } from "./r2Routes.js";
 import { handlePublish } from "./publishRoutes.js";
+import { handleCanva } from "./canvaRoutes.js";
+import { buildCanvaChatContext } from "./canvaChat.js";
 import { handleDownload } from "./downloadRoutes.js";
 import { handleAppleAppSiteAssociation } from "./iosLinks.js";
 import {
@@ -338,6 +340,14 @@ async function handleAi(request, env) {
       role: "system",
       content: body.assistantContext.trim().slice(0, 30_000),
     });
+  }
+
+  // Canva Connect. This is the live chat path: the block is built only when
+  // the user's own message asks about Canva designs. A prompt that does not ask
+  // never reaches Canva, and a Canva failure never fails the turn.
+  const canvaContext = await buildCanvaChatContext(env, uid, prompt);
+  if (canvaContext) {
+    apiMessages.push({ role: "system", content: canvaContext.text.slice(0, 8_000) });
   }
 
   appendAttachmentMetadataMessage({
@@ -740,6 +750,9 @@ export default {
     }
     if (pathname.startsWith("/api/game/ws/")) {
       return runJsonSafe(() => handleGameSocket(request, env));
+    }
+    if (pathname === "/api/integrations/canva" || pathname.startsWith("/api/integrations/canva/")) {
+      return runJsonSafe(() => handleCanva(request, env));
     }
     if (pathname.startsWith("/api/")) {
       return jsonResponse(404, { error: "API route not found." });

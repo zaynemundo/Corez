@@ -17,7 +17,30 @@ export default {
     general: "عام",
     billing: "الفواتير",
     privacy: "الخصوصية",
+    integrations: "التكاملات",
     label: "فئات الإعدادات",
+  },
+
+  // الإعدادات → التكاملات. ربط Canva للبحث عن التصاميم فقط.
+  integrations: {
+    title: "التكاملات",
+    canvaConnect: "ربط Canva",
+    canvaConnected: "متصل",
+    canvaNeedsReconnect: "يلزم إعادة الربط",
+    canvaLoading: "جارٍ التحقق من الاتصال…",
+    canvaLoadError: "تعذّر قراءة حالة الاتصال. حاول مرة أخرى.",
+    canvaDisabled: "هذا التكامل غير مفعّل في هذا النشر.",
+    canvaDescribe:
+      "يتيح لـ Mimi العثور على تصاميم Canva بالعنوان وفتح روابط العرض. لا ينشئ Corez تصاميم أو يعدّلها أو يصدّرها أو يشاركها أو يحذفها.",
+    canvaScope: "بيانات وصفية للتصاميم للقراءة فقط (design:meta:read). الرموز مشفّرة على الخادم.",
+    canvaExpired: "انتهت صلاحية تفويض Canva. أعد الربط لمتابعة البحث عن التصاميم.",
+    canvaReconnect: "إعادة الربط",
+    canvaReauthorise: "إعادة التفويض",
+    canvaDisconnect: "قطع الاتصال",
+    canvaModelNote: "تُرسل عناوين التصاميم وروابط العرض إلى النموذج فقط عندما تطلب من Mimi العثور على تصميم.",
+    canvaConnectedNotice: "تم ربط Canva.",
+    canvaDeniedNotice: "لم يُمنح الإذن، لذلك لم يتم ربط Canva.",
+    canvaErrorNotice: "تعذّر إكمال الربط.",
   },
 
   general: {

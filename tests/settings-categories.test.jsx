@@ -17,6 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const CATEGORIES = [
   { id: 'general', label: 'General', contains: ['Account', 'Appearance'] },
   { id: 'billing', label: 'Billing', contains: ['Plan & Billing'] },
+  { id: 'integrations', label: 'Integrations', contains: ['Integrations', 'Canva'] },
   { id: 'privacy', label: 'Privacy', contains: ['Privacy & Cookies'] },
 ];
 
@@ -33,6 +34,10 @@ function mockApi() {
     }
     if (target.includes('/api/subscriptions/me')) {
       return new Response(JSON.stringify({ plan: 'free' }), { status: 200 });
+    }
+    // The Integrations tab is only offered when an integration reports enabled.
+    if (target.includes('/api/integrations/canva')) {
+      return new Response(JSON.stringify({ enabled: true, status: 'disconnected' }), { status: 200 });
     }
     return new Response(null, { status: 404 });
   });
@@ -67,14 +72,34 @@ afterEach(() => {
 });
 
 describe('settings categories', () => {
-  it('offers one tab per category and starts on the first', () => {
+  it('offers one tab per category and starts on the first', async () => {
     renderSettings();
+    // The Integrations tab appears only after the flag-gated status resolves.
+    await screen.findByRole('tab', { name: 'Integrations' });
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual(CATEGORIES.map((c) => c.label));
     expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('true');
     for (const other of CATEGORIES.slice(1)) {
       expect(screen.getByRole('tab', { name: other.label }).getAttribute('aria-selected')).toBe('false');
     }
+  });
+
+  it('hides the Integrations tab when no integration is enabled', async () => {
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const target = String(url);
+      if (target.includes('/api/auth/me')) {
+        return new Response(
+          JSON.stringify({ user: { id: 'u1', email: 'demo@corez.pro', plan: 'free' } }),
+          { status: 200 },
+        );
+      }
+      // Feature off: the Worker answers 404 for the integration route.
+      return new Response(null, { status: 404 });
+    });
+    renderSettings();
+    await screen.findByRole('tab', { name: 'General' });
+    expect(screen.queryByRole('tab', { name: 'Integrations' })).toBeNull();
   });
 
   it('has no Publishing category: published pages live on the Sites screen', () => {
@@ -99,8 +124,9 @@ describe('settings categories', () => {
     expect(screen.getByRole('tabpanel').textContent).toMatch(/Plan & Billing/);
   });
 
-  it('wires each tab to its panel for assistive tech', () => {
+  it('wires each tab to its panel for assistive tech', async () => {
     renderSettings();
+    await screen.findByRole('tab', { name: 'Integrations' });
     for (const category of CATEGORIES) {
       const tab = screen.getByRole('tab', { name: category.label });
       expect(tab.getAttribute('aria-controls')).toBe(`settings-panel-${category.id}`);
@@ -116,6 +142,7 @@ describe('settings categories', () => {
     // The signed-in account arrives with the /api/auth/me response, which is
     // what renders the Log out action in the Privacy category.
     await screen.findByText(/demo@corez\.pro/);
+    await screen.findByRole('tab', { name: label });
     fireEvent.click(screen.getByRole('tab', { name: label }));
     const panel = screen.getByRole('tabpanel');
     for (const needle of contains) {
@@ -160,8 +187,9 @@ describe('settings categories', () => {
     }
   });
 
-  it('uses a roving tab stop: only the selected tab is in the tab order', () => {
+  it('uses a roving tab stop: only the selected tab is in the tab order', async () => {
     renderSettings();
+    await screen.findByRole('tab', { name: 'Integrations' });
     for (const category of CATEGORIES) {
       const tab = screen.getByRole('tab', { name: category.label });
       expect(tab.getAttribute('tabindex')).toBe(category.id === 'general' ? '0' : '-1');
