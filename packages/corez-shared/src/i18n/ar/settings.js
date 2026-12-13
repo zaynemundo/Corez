@@ -47,6 +47,7 @@ export default {
     account: "الحساب",
     signedIn: "مسجّل الدخول إلى Corez",
     appearance: "المظهر",
+    pearlMode: "لؤلؤي",
     lightMode: "الوضع الفاتح",
     darkMode: "الوضع الداكن",
   },

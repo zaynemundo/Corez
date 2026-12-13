@@ -40,6 +40,7 @@ import {
 import { buildPhaseLabel } from "./utils/buildPhaseLabel";
 import { applyRouteMeta } from "./utils/seo";
 import { buildSiteRevisionContext } from "./utils/siteRevisionContext.js";
+import { shouldAnchorToLatest, shouldFollowNewMessage } from "./utils/chatScrollAnchor.js";
 import CompactedBanner from "./components/CompactedBanner";
 import { useI18n } from "./i18n/index.jsx";
 import {
@@ -362,9 +363,60 @@ function MainApp() {
     return () => window.removeEventListener("corez:open-settings", openSettings);
   }, []);
 
+  // Scroll anchoring for the thread. Two rules:
+  //   1. a thread lands instantly on its latest message the first time it has
+  //      content. On a cold load of /chat/:id the messages arrive after the
+  //      shell paints, so this waits for real content instead of assuming the
+  //      scroller is already filled;
+  //   2. later messages are only followed when the reader is already near the
+  //      bottom, so scrolling back through history is never yanked away.
+  const scrollAnchorRef = useRef(null);
   useEffect(() => {
-    if (activeView === "chat") {
-      messagesEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    if (activeView !== "chat") return undefined;
+    const sessionId = activeSessionId || null;
+    if (!sessionId) return undefined;
+
+    const anchorIfReady = () => {
+      const el = document.querySelector(".messages-scroll");
+      if (!el) return false;
+      const ready = shouldAnchorToLatest({
+        anchoredSessionId: scrollAnchorRef.current,
+        sessionId,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      });
+      if (!ready) return false;
+      el.scrollTop = el.scrollHeight;
+      scrollAnchorRef.current = sessionId;
+      return true;
+    };
+
+    if (anchorIfReady()) return undefined;
+    // Content has not painted yet. Watch the pane until it does, then stop.
+    const target = document.querySelector(".chat-pane") || document.body;
+    const observer = new MutationObserver(() => {
+      if (anchorIfReady()) observer.disconnect();
+    });
+    observer.observe(target, { childList: true, subtree: true });
+    const timer = setTimeout(() => observer.disconnect(), 5000);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [activeSessionId, activeView]);
+
+  useEffect(() => {
+    if (activeView !== "chat") return;
+    const el = document.querySelector(".messages-scroll");
+    if (!el) return;
+    if (
+      shouldFollowNewMessage({
+        scrollHeight: el.scrollHeight,
+        scrollTop: el.scrollTop,
+        clientHeight: el.clientHeight,
+      })
+    ) {
+      el.scrollTop = el.scrollHeight;
     }
   }, [activeSession?.messages, isThinking, activeView]);
 

@@ -87,9 +87,11 @@ function renderSettings({
   max = 2,
   deleteStatus = 200,
   withThemeProvider = true,
-  storedSelection,
+  storedSelection = "dark",
 } = {}) {
-  if (storedSelection) localStorage.setItem(STORAGE_KEY, storedSelection);
+  // An explicit earlier choice keeps each appearance test testing itself; pass
+  // null to exercise the real first-run default.
+  if (storedSelection !== null) localStorage.setItem(STORAGE_KEY, storedSelection);
   const handler = stubApi({ themes, max, deleteStatus });
   const modal = (
     <SettingsModal
@@ -126,6 +128,15 @@ afterEach(() => {
 });
 
 describe("settings appearance theme list", () => {
+  it("defaults to Pearl when no appearance was ever chosen", () => {
+    renderSettings({ storedSelection: null });
+
+    const group = screen.getByRole("group", { name: "Theme" });
+    const pearlRow = within(group).getByRole("button", { name: "Pearl" });
+    expect(pearlRow.getAttribute("aria-pressed")).toBe("true");
+    expect(root().getAttribute("data-theme")).toBe("pearl");
+  });
+
   it("offers Light and Dark as selectable rows in one Theme group", () => {
     renderSettings({ storedSelection: "light" });
 

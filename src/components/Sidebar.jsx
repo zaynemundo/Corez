@@ -339,7 +339,7 @@ export default function Sidebar({
       className={`history-item ${
         activeView === "chat" && session.id === activeSessionId ? "active" : ""
       }${dragging?.id === session.id ? " dragging" : ""}${
-        gap?.rowId === session.id
+        gap && gap.rowId === session.id
           ? gap.position === "before"
             ? " drop-before"
             : " drop-after"
@@ -482,7 +482,13 @@ export default function Sidebar({
             onClick={onCloseSidebar}
             title={t("common.sidebar.collapse")}
           >
-            <span className="brand-wordmark">COREZ</span>
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
+                <path d="M15.5 4.5a8 8 0 1 0 0 15" />
+                <path d="M18.5 8.5 21 12l-2.5 3.5" />
+              </svg>
+            </span>
+            <span className="brand-wordmark">Corez</span>
           </button>
           <button
             ref={sidebarCloseRef}

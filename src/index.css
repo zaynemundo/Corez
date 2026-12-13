@@ -10368,3 +10368,253 @@ html.theme-custom ::-webkit-scrollbar-thumb {
   background: var(--bg-card);
 }
 
+/* ============================================================
+   Pearl Glass — the default appearance.
+
+   Warm pearl ground, smoke-lilac light at the outer edges, white
+   glass rims, crisp ink and plum icons. Everything is expressed as
+   tokens so the existing components re-skin without being rewritten;
+   the shell rules below add the continuous frame the design calls for.
+   No new shadows are introduced inside content: depth is borders and
+   surface steps, with one soft frame shadow on the page edge only.
+   ============================================================ */
+
+[data-theme="pearl"] {
+  --bg-primary: #f3ece5;
+  --bg-secondary: #faf6f1;
+  --bg-tertiary: #ece4dc;
+  --bg-card: rgba(255, 255, 255, 0.62);
+  --bg-glass: rgba(255, 255, 255, 0.58);
+
+  --border-color: rgba(59, 50, 71, 0.12);
+  --border-hover: rgba(59, 50, 71, 0.34);
+
+  --text-primary: #1d1a24;
+  --text-secondary: #4a4456;
+  --text-muted: #5f586e;
+
+  --market-positive: #1f6b45;
+  --market-negative: #8f2f2f;
+  --market-caution: #7a4a12;
+
+  --code-bg: #efe8e1;
+  --code-header-bg: #e7dfd7;
+  --inline-code-color: #6b4f16;
+
+  --selection-bg: rgba(59, 50, 71, 0.18);
+  --selection-color: #1d1a24;
+
+  --action-strong: #241f2b;
+  --action-strong-hover: #17131d;
+  --action-strong-contrast: #f7f3fa;
+
+  --sidebar-bg: rgba(255, 255, 255, 0.34);
+  --sidebar-bg-opaque: #f6f0ea;
+  --sidebar-border: rgba(59, 50, 71, 0.10);
+  --sidebar-item-hover-bg: rgba(255, 255, 255, 0.52);
+  --sidebar-item-active-bg: rgba(255, 255, 255, 0.76);
+}
+
+/* The page itself: warm pearl with a diagonal smoke-lilac reflection. */
+[data-theme="pearl"] body {
+  background:
+    linear-gradient(118deg,
+      rgba(255, 255, 255, 0) 24%,
+      rgba(255, 255, 255, 0.52) 38%,
+      rgba(255, 255, 255, 0.10) 51%,
+      rgba(255, 255, 255, 0) 64%),
+    radial-gradient(760px 620px at 6% 2%, rgba(255, 252, 246, 0.85), transparent 68%),
+    radial-gradient(900px 760px at 88% 104%, rgba(166, 156, 188, 0.42), transparent 70%),
+    linear-gradient(118deg, #f8f2e7 0%, #f1e9e2 24%, #e4dae1 52%, #cfc6d3 78%, #bdb4c3 100%);
+  background-attachment: fixed;
+}
+
+/* One continuous frame: the shell reads as glass, not as cards. */
+[data-theme="pearl"] .app-container {
+  /* One continuous frame: the shell is the glass, and everything inside it
+     (sidebar, thread, composer) is a region of that same pane. */
+  height: calc(100% - 28px);
+  margin: 14px;
+  padding: 0;
+  gap: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.20));
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 24px;
+  box-shadow:
+    0 40px 80px -50px rgba(56, 44, 66, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(24px) saturate(112%);
+  -webkit-backdrop-filter: blur(24px) saturate(112%);
+  overflow: hidden;
+}
+
+/* The conversation sits on an inset rounded surface inside the same shell, so
+   sidebar and thread read as one pane of glass rather than two cards. */
+[data-theme="pearl"] .main-content {
+  margin: 8px 8px 8px 0;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.54);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="pearl"] .chat-pane {
+  background: transparent;
+}
+
+/* One clean composer: white glass pill, hairline rim, no heavy chrome. */
+[data-theme="pearl"] .composer,
+[data-theme="pearl"] .chat-input-shell {
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 14px 30px -28px rgba(56, 44, 66, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+@media (max-width: 860px) {
+  [data-theme="pearl"] .app-container {
+    padding: 0;
+    gap: 0;
+  }
+
+  [data-theme="pearl"] .main-content {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+[data-theme="pearl"] .sidebar {
+  /* A translucent region of the shell, not a card of its own. */
+  background: transparent;
+  border-right: 1px solid rgba(59, 50, 71, 0.07);
+  border-radius: 24px 0 0 24px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Plum icon family: lucide strokes inherit currentColor, so a single
+   colour declaration gives every nav and toolbar glyph the same ink. */
+[data-theme="pearl"] .sidebar svg,
+[data-theme="pearl"] .main-head svg {
+  color: #3b3247;
+  stroke-width: 1.6;
+}
+
+/* Brand lockup: the mark carries the mark, the word sets the name. */
+[data-theme="pearl"] .brand-icon-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-theme="pearl"] .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  background: #17171b;
+  flex: 0 0 27px;
+}
+
+[data-theme="pearl"] .brand-wordmark {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  text-transform: none;
+  color: #15141a;
+}
+
+/* One icon family: same optical box, same stroke, same ink. The glyphs are the
+   existing set, normalised here so they read as a family rather than a
+   collection of different weights. */
+[data-theme="pearl"] .new-chat-btn svg,
+[data-theme="pearl"] .sidebar-section-toggle svg,
+[data-theme="pearl"] .sidebar-rail-action svg,
+[data-theme="pearl"] .sidebar-action-box svg {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+}
+
+[data-theme="pearl"] .new-chat-btn.active svg,
+[data-theme="pearl"] .new-chat-btn:hover svg {
+  opacity: 1;
+}
+
+/* Recents rows: single line, quiet, with the current thread weighted rather
+   than filled. */
+[data-theme="pearl"] .history-item {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 7px;
+}
+
+[data-theme="pearl"] .history-item-title {
+  font-size: 13px;
+}
+
+[data-theme="pearl"] .history-item:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* Recents: a quiet printed label, and the current thread marked by weight
+   rather than a filled chip. */
+[data-theme="pearl"] .sidebar-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #4f4759;
+}
+
+[data-theme="pearl"] .history-item.active .history-item-title {
+  font-weight: 600;
+  color: #141319;
+}
+
+[data-theme="pearl"] .settings-modal-card,
+[data-theme="pearl"] .modal-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(24px) saturate(112%);
+  -webkit-backdrop-filter: blur(24px) saturate(112%);
+}
+
+/* Mobile: the frame goes away and the app fills the screen. This block is last
+   on purpose so it wins over the desktop frame rules above. */
+@media (max-width: 860px) {
+  [data-theme="pearl"] .app-container {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-theme="pearl"] .main-content {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  [data-theme="pearl"] .sidebar {
+    border-radius: 0;
+  }
+}

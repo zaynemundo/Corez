@@ -47,6 +47,7 @@ const SETTINGS_CATEGORIES = [
 // The two built-in appearances are rows in the same list as the saved custom
 // themes, so choosing one is a single, identical interaction.
 const THEME_MODE_ROWS = [
+  { id: "pearl", labelKey: "settings.general.pearlMode", icon: Sparkles },
   { id: "light", labelKey: "settings.general.lightMode", icon: Sun },
   { id: "dark", labelKey: "settings.general.darkMode", icon: Moon },
 ];

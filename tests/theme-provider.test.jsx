@@ -436,8 +436,8 @@ describe("signed-in custom themes", () => {
     stubApi({ themesStatus: 401 });
     renderTheme();
     await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
-    expect(root().getAttribute("data-theme")).toBe("dark");
-    expect(screen.getByTestId("selection").textContent).toBe("dark");
+    expect(root().getAttribute("data-theme")).toBe("pearl");
+    expect(screen.getByTestId("selection").textContent).toBe("pearl");
     expect(screen.getByTestId("custom-count").textContent).toBe("0");
 
     cleanup();
@@ -445,7 +445,7 @@ describe("signed-in custom themes", () => {
     stubApi({ themesReject: true });
     renderTheme();
     await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
-    expect(root().getAttribute("data-theme")).toBe("dark");
+    expect(root().getAttribute("data-theme")).toBe("pearl");
   });
 
   it("selects a saved theme and returns to dark after deleting the active one", async () => {
@@ -521,8 +521,8 @@ describe("proposal apply / discard", () => {
       expect(screen.getByTestId("outcome").textContent).toBe("409:theme_limit"),
     );
     expect(screen.getByTestId("last-error").textContent).toBe("409:theme_limit");
-    expect(screen.getByTestId("selection").textContent).toBe("dark");
-    expect(root().getAttribute("data-theme")).toBe("dark");
+    expect(screen.getByTestId("selection").textContent).toBe("pearl");
+    expect(root().getAttribute("data-theme")).toBe("pearl");
   });
 });
 

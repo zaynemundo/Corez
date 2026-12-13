@@ -50,6 +50,7 @@ export default {
     account: "Account",
     signedIn: "Signed in to Corez",
     appearance: "Appearance",
+    pearlMode: "Pearl",
     lightMode: "Light mode",
     darkMode: "Dark mode",
   },

@@ -51,6 +51,7 @@ const ThemeContext = createContext(null);
 export function parseThemeSelection(value) {
   const raw = typeof value === "string" ? value.trim() : "";
   if (raw === "light" || raw === "dark") return { mode: raw, themeId: null };
+  if (raw === "pearl") return { mode: "pearl", themeId: null };
   if (raw.startsWith(CUSTOM_PREFIX)) {
     const themeId = raw.slice(CUSTOM_PREFIX.length);
     if (CUSTOM_THEME_ID.test(themeId)) return { mode: "custom", themeId };
@@ -66,22 +67,35 @@ export function themeSelectionValue(selection) {
     typeof selection === "string"
       ? parseThemeSelection(selection)
       : {
-          mode: selection?.mode === "light" ? "light" : selection?.mode === "custom" ? "custom" : "dark",
+          mode:
+            selection?.mode === "light"
+              ? "light"
+              : selection?.mode === "custom"
+                ? "custom"
+                : selection?.mode === "pearl"
+                  ? "pearl"
+                  : "dark",
           themeId: selection?.themeId || null,
         };
   return parsed.mode === "custom" && parsed.themeId
     ? `${CUSTOM_PREFIX}${parsed.themeId}`
     : parsed.mode === "light"
       ? "light"
-      : "dark";
+      : parsed.mode === "pearl"
+        ? "pearl"
+        : "dark";
 }
 
 function readStoredSelection() {
-  if (typeof window === "undefined") return "dark";
+  // Pearl Glass is the default appearance. An explicit earlier choice (light,
+  // dark or a custom theme) is honoured; only "nothing stored" gets the default.
+  if (typeof window === "undefined") return "pearl";
   try {
-    return themeSelectionValue(window.localStorage.getItem(THEME_STORAGE_KEY));
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (!stored) return "pearl";
+    return themeSelectionValue(stored);
   } catch {
-    return "dark";
+    return "pearl";
   }
 }
 
@@ -162,8 +176,10 @@ function applyDocumentTheme({ mode, selectionInfo, activeTheme }) {
   const applied = [];
 
   root.classList.remove(...MANAGED_CLASSES);
-  const tone = mode === "light" ? "light" : "dark";
-  root.setAttribute("data-theme", tone);
+  const tone = mode === "light" || mode === "pearl" ? "light" : "dark";
+  // Pearl is its own token set, not a tint of light: keep the attribute so the
+  // [data-theme="pearl"] block paints while color-scheme stays light.
+  root.setAttribute("data-theme", mode === "pearl" ? "pearl" : tone);
   try {
     root.style.colorScheme = tone;
   } catch {
