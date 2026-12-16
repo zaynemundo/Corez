@@ -6,7 +6,6 @@ import { resolveApiMode, toGatewayReasoning } from './endpoint.js';
 import { extractContentText, stripThinkingBlocks } from './text.js';
 import { PROVIDER_ENDPOINTS, PROVIDER_IDS } from './adapters.js';
 import {
-  DEEPSEEK_V4_1_FLASH_FAST,
   DEEPSEEK_V4_1_FLASH,
   MUSE_SPARK_1_3_CONTRIBUTOR,
   OPENCODE_GO_PROVIDER,
@@ -14,8 +13,7 @@ import {
 } from './modelIds.js';
 
 export const MODEL_CATALOG = Object.freeze([
-  { id: DEEPSEEK_V4_1_FLASH_FAST, name: 'DeepSeek V4.1 Flash Fast', provider: OPENCODE_GO_PROVIDER, role: 'Primary Executor (Orchestration, Coding, UI, Building & Verification)' },
-  { id: DEEPSEEK_V4_1_FLASH, name: 'DeepSeek V4.1 Flash', provider: OPENCODE_GO_PROVIDER, role: 'Rollback Executor' },
+  { id: DEEPSEEK_V4_1_FLASH, name: 'DeepSeek V4.1 Flash', provider: OPENCODE_GO_PROVIDER, role: 'Primary Executor (Orchestration, Coding, UI, Building & Verification)' },
   { id: MUSE_SPARK_1_3_CONTRIBUTOR, name: 'Muse Spark 1.3 Contributor', provider: OPENCODE_GO_PROVIDER, role: 'Rollback Executor' },
   { id: 'flux-1-schnell', name: 'FLUX 1 Schnell', provider: 'cloudflare-workers-ai', role: 'Visual Asset & Art Director' }
 ]);

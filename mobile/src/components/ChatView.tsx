@@ -569,7 +569,7 @@ export function ChatView({ initialChatId }: ChatViewProps) {
                     turnId: conversationTurnId,
                     speakerId: speaker.id,
                     speakerName: speaker.name,
-                    modelId: "deepseek-v4.1-flash-fast",
+                    modelId: "deepseek-v4.1-flash",
                   }).catch(() => {});
                 }
               }

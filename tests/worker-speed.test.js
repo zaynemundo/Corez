@@ -184,7 +184,7 @@ describe('AI response speed optimizations', () => {
     });
 
     expect(generalPayload).not.toBeNull();
-    expect(generalPayload.model).toBe('deepseek-v4.1-flash-fast');
+    expect(generalPayload.model).toBe('deepseek-v4.1-flash');
     expect(generalPayload.reasoning).toEqual({ effort: 'low' });
     expect(generalPayload.temperature).toBeDefined();
     expect(generalPayload.max_completion_tokens).toBeUndefined();
@@ -207,7 +207,7 @@ describe('AI response speed optimizations', () => {
     });
 
     expect(complexPayload).not.toBeNull();
-    expect(complexPayload.model).toBe('deepseek-v4.1-flash-fast');
+    expect(complexPayload.model).toBe('deepseek-v4.1-flash');
     expect(complexPayload.reasoning).toEqual({ effort: 'xhigh' });
     expect(complexPayload.temperature).toBeDefined();
     expect(complexPayload.max_tokens).toBeUndefined();

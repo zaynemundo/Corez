@@ -6,7 +6,7 @@
  * unknown period because `deepseek-flash` was duplicated across the worker,
  * the agent core, the CLI and 17 `.opencode/agents/*.md` bindings while the
  * OpenCode Go catalog only served versioned ids. The same class of failure
- * applies to the current primary model, `deepseek-v4.1-flash-fast`.
+ * applies to the current primary model, `deepseek-v4.1-flash`.
  *
  * These tests make that drift fail in CI instead:
  *   1. `resolveTextModel` clamps anything outside the allow-list.
@@ -21,7 +21,6 @@ import { join, extname } from 'node:path';
 import {
   ALLOWED_TEXT_MODELS,
   DEFAULT_TEXT_MODEL,
-  DEEPSEEK_V4_1_FLASH_FAST,
   DEEPSEEK_V4_1_FLASH,
   isAllowedTextModel,
   resolveTextModel,
@@ -41,8 +40,8 @@ const NON_TEXT_ALLOWED = new Set([
 ]);
 
 /**
- * Text-model id shapes policed in first-party source: DeepSeek (primary and
- * rollback) and Muse Spark (rollback). Other vendors and the image/vision models are
+ * Text-model id shapes policed in first-party source: DeepSeek (primary) and
+ * Muse Spark (rollback). Other vendors and the image/vision models are
  * separate capabilities.
  */
 const TEXT_MODEL_ID_PATTERN = /(?:deepseek|muse-spark)-[a-z0-9][a-z0-9.-]*/gi;
@@ -79,16 +78,13 @@ function walk(dir, out = []) {
 }
 
 describe('model id contract', () => {
-  it('pins DeepSeek V4.1 Flash Fast as the default text model', () => {
-    expect(DEFAULT_TEXT_MODEL).toBe(DEEPSEEK_V4_1_FLASH_FAST);
-    expect(DEEPSEEK_V4_1_FLASH_FAST).toBe('deepseek-v4.1-flash-fast');
+  it('pins DeepSeek V4.1 Flash as the default text model', () => {
+    expect(DEFAULT_TEXT_MODEL).toBe(DEEPSEEK_V4_1_FLASH);
     expect(DEEPSEEK_V4_1_FLASH).toBe('deepseek-v4.1-flash');
-    expect(ALLOWED_TEXT_MODELS).toContain('deepseek-v4.1-flash-fast');
     expect(ALLOWED_TEXT_MODELS).toContain('deepseek-v4.1-flash');
   });
 
   it('allows the rollback model on the allow-list', () => {
-    expect(isAllowedTextModel('deepseek-v4.1-flash')).toBe(true);
     expect(isAllowedTextModel('muse-spark-1.3-contributor')).toBe(true);
     for (const bad of [
       'deepseek-flash',
@@ -109,9 +105,8 @@ describe('model id contract', () => {
   it('clamps every rejected candidate to the pinned default', () => {
     // The stale ids that previously broke the swarm, plus typos and empties.
     for (const bad of ['deepseek-flash', 'muse-spark-1.3-contributr', '', undefined, null]) {
-      expect(resolveTextModel(bad)).toBe(DEEPSEEK_V4_1_FLASH_FAST);
+      expect(resolveTextModel(bad)).toBe(DEEPSEEK_V4_1_FLASH);
     }
-    expect(resolveTextModel('deepseek-v4.1-flash-fast')).toBe('deepseek-v4.1-flash-fast');
     expect(resolveTextModel('deepseek-v4.1-flash')).toBe('deepseek-v4.1-flash');
     expect(resolveTextModel(' muse-spark-1.3-contributor ')).toBe('muse-spark-1.3-contributor');
   });

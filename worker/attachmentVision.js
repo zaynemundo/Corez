@@ -1,10 +1,13 @@
 /**
  * Attachment → chat-message conversion.
  *
- * Vision capability (verified live, 2026-12-16): DeepSeek V4.1 Flash Fast
- * accepts image input on the OpenCode Go gateway's Responses API. A
- * striped-color probe named the left/right halves correctly (red blue), which
- * a blind model cannot do. Responses stays the worker's default transport.
+ * Vision capability (verified live, 2026-10-13): DeepSeek V4.1 Flash
+ * DOES accept image input on the OpenCode Go gateway's Responses API. A
+ * randomized striped-color probe (colors drawn per round) named the stripes
+ * correctly (2/3 exact plus a synonym — cyan for teal), which a blind model
+ * cannot do; the same model rejects the chat-completions protocol with
+ * HTTP 400 "Model does not support this protocol", which is why the
+ * Responses endpoint stays the only transport.
  *
  * With `{ vision: true }` and image attachments on a user turn, the real
  * pixels travel as `input_image` parts: the inline thumbnail data URL when

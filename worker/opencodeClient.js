@@ -1,6 +1,6 @@
 // OpenCode Go / Zen client.
 //
-// One client for the gateway's Responses API (the default — used by the
+// One client for the gateway's Responses API (the default — required by the
 // configured DeepSeek model) and its chat-completions API (selected only
 // when an endpoint override explicitly asks for it): request shaping, deadline
 // guards, SSE streaming, usage mapping, and empty-response detection. Failure

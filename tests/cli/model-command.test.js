@@ -17,7 +17,7 @@ describe('/model CLI Command', () => {
   });
 
   it('switches active model cleanly when the approved model ID is provided', async () => {
-    const res = await handleModelCommand(['deepseek-v4.1-flash-fast'], { cwd: process.cwd() }, {
+    const res = await handleModelCommand(['deepseek-v4.1-flash'], { cwd: process.cwd() }, {
       banner: () => {},
       status: () => {},
       success: () => {},
@@ -25,10 +25,10 @@ describe('/model CLI Command', () => {
     });
 
     expect(res.success).toBe(true);
-    expect(res.model).toBe('deepseek-v4.1-flash-fast');
+    expect(res.model).toBe('deepseek-v4.1-flash');
 
     const config = loadCorezConfig(process.cwd());
-    expect(config.model).toBe('deepseek-v4.1-flash-fast');
+    expect(config.model).toBe('deepseek-v4.1-flash');
   });
 
   it('rejects every text model outside the allow-list', async () => {
@@ -40,7 +40,7 @@ describe('/model CLI Command', () => {
         error: () => {}
       });
       expect(res.success, `${rejected} must be rejected`).toBe(false);
-      expect(res.model).toBe('deepseek-v4.1-flash-fast');
+      expect(res.model).toBe('deepseek-v4.1-flash');
     }
   });
 
@@ -60,8 +60,8 @@ describe('/model CLI Command', () => {
     expect(code).toBe(0);
   });
 
-  it('runs corez-code /model deepseek-v4.1-flash-fast via CLI router cleanly', async () => {
-    const code = await runCli(['/model', 'deepseek-v4.1-flash-fast']);
+  it('runs corez-code /model deepseek-v4.1-flash via CLI router cleanly', async () => {
+    const code = await runCli(['/model', 'deepseek-v4.1-flash']);
     expect(code).toBe(0);
   });
 });
