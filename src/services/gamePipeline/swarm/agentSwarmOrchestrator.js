@@ -9,7 +9,7 @@ import { AdaptiveConcurrencyQueue } from "./adaptiveQueue.js";
 import { DEFAULT_TEXT_MODEL } from "../../../../packages/agent-core/providers/modelIds.js";
 
 export const OPENROUTER_SWARM_ROUTING = {
-  // DeepSeek V4.1 Flash is the unified site-wide model.
+  // DeepSeek V4.1 Flash Fast is the unified site-wide model.
   model: DEFAULT_TEXT_MODEL,
   provider: {
     sort: "throughput",

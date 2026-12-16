@@ -6,8 +6,9 @@ import {
   formatUserMemory,
   inferUserStyle,
 } from "../utils/conversationMemory.js";
+import { DEFAULT_TEXT_MODEL } from "../../packages/agent-core/providers/modelIds.js";
 
-const MODEL_ID = "deepseek-v4.1-flash";
+const MODEL_ID = DEFAULT_TEXT_MODEL;
 const GENERAL_INTENT = Object.freeze({
   type: "general",
   primaryIntent: "general_question",

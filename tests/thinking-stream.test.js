@@ -62,7 +62,7 @@ afterEach(() => {
 describe('thinking redaction', () => {
   it('never emits the provider behind the model', () => {
     expect(scrubThinkingText('I run on Muse Spark 1.3 Contributor.')).not.toMatch(/muse|spark/i);
-    expect(scrubThinkingText('I run on DeepSeek V4.1 Flash.')).not.toMatch(/deepseek/i);
+    expect(scrubThinkingText('I run on DeepSeek V4.1 Flash Fast.')).not.toMatch(/deepseek/i);
     expect(scrubThinkingText('Routed through OpenCode Go.')).not.toMatch(/opencode/i);
     expect(scrubThinkingText('Served via OpenRouter.')).not.toMatch(/openrouter/i);
   });

@@ -123,7 +123,7 @@ describe('conversation turn orchestration', () => {
       role: 'assistant',
       speakerName: 'John',
       content: 'Hello there',
-      modelId: 'deepseek-v4.1-flash',
+      modelId: 'deepseek-v4.1-flash-fast',
     });
     expect(messages[2]).toMatchObject({
       role: 'assistant',

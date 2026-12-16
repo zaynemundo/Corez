@@ -91,9 +91,9 @@ describe('provider fallback chain recovery', () => {
       OPENCODE_MODEL_FALLBACK: 'muse-spark-1.3-contributor',
     });
     expect(chain.map((p) => [p.id, p.model])).toEqual([
-      ['opencode-go', 'deepseek-v4.1-flash'],
-      ['opencode-go-2', 'deepseek-v4.1-flash'],
-      ['opencode-go-3', 'deepseek-v4.1-flash'],
+      ['opencode-go', 'deepseek-v4.1-flash-fast'],
+      ['opencode-go-2', 'deepseek-v4.1-flash-fast'],
+      ['opencode-go-3', 'deepseek-v4.1-flash-fast'],
       ['opencode-go-muse', 'muse-spark-1.3-contributor'],
       ['opencode-go-2-muse', 'muse-spark-1.3-contributor'],
       ['opencode-go-3-muse', 'muse-spark-1.3-contributor'],
@@ -144,7 +144,7 @@ describe('provider fallback chain recovery', () => {
     });
 
     expect(result.content).toBe('finally recovered');
-    expect(result.model).toBe('opencode:deepseek-v4.1-flash');
+    expect(result.model).toBe('opencode:deepseek-v4.1-flash-fast');
     expect(attempts).toBe(6);
   });
 
@@ -432,7 +432,7 @@ describe('provider fallback chain recovery', () => {
       sleep: async () => {},
       jitter: () => 0
     });
-    expect(opencodeResult.model).toBe('opencode:deepseek-v4.1-flash');
+    expect(opencodeResult.model).toBe('opencode:deepseek-v4.1-flash-fast');
 
     vi.stubGlobal('fetch', vi.fn(async () => errorResponse(401, 'unauthorized')));
     const noFallbackResult = await runProviderChain([{ role: 'user', content: 'label' }], {
@@ -467,7 +467,7 @@ describe('runStreamingChain empty-stream behavior', () => {
     vi.stubGlobal('fetch', vi.fn(async (_url, init) => {
       const body = JSON.parse(init.body);
       models.push(body.model);
-      if (body.model === 'deepseek-v4.1-flash') {
+      if (body.model === 'deepseek-v4.1-flash-fast') {
         return errorResponse(503, 'Upstream request failed: Endpoint is unavailable.');
       }
       return sseChunks(['muse ', 'answered', 'done']);
@@ -496,7 +496,7 @@ describe('runStreamingChain empty-stream behavior', () => {
         .map((event) => event.text)
         .join(''),
     ).toBe('muse answered');
-    expect(models[0]).toBe('deepseek-v4.1-flash');
+    expect(models[0]).toBe('deepseek-v4.1-flash-fast');
     expect(models.at(-1)).toBe('muse-spark-1.3-contributor');
   });
 
@@ -993,7 +993,7 @@ describe('OpenCode gateway client behavior', () => {
       clock: () => 0,
       jitter: () => 0
     });
-    expect(payload.model).toBe('deepseek-v4.1-flash');
+    expect(payload.model).toBe('deepseek-v4.1-flash-fast');
 
     const oversized = 'a'.repeat(128);
     expect(resolveOpencodeSessionId(oversized)).toMatch(/^ses_[A-Za-z0-9]{26}$/);
@@ -1366,7 +1366,7 @@ describe('OpenCode gateway client behavior', () => {
       endpoint: OPENCODE_URL,
       api: 'responses',
       key: 'sk-opencode',
-      model: 'deepseek-v4.1-flash',
+      model: 'deepseek-v4.1-flash-fast',
       label: 'opencode',
       messages: [{ role: 'user', content: 'hi' }],
       signal: null,

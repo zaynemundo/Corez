@@ -1,7 +1,7 @@
 ---
 description: Implements core game loop, requestAnimationFrame timing, rendering pipeline, entity management, physics system, and audio systems.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash
+model: opencode-go/deepseek-v4.1-flash-fast
 temperature: 0.1
 
 permission:

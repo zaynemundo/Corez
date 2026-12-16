@@ -16,7 +16,7 @@ describe('client continuation thinking', () => {
           content:
             'This is the continued answer. It explains the scene in a complete and useful way for the user.',
           provider: 'opencode-go',
-          model: 'opencode:deepseek-v4.1-flash',
+          model: 'opencode:deepseek-v4.1-flash-fast',
         });
       }),
     );

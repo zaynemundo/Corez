@@ -94,7 +94,7 @@ describe('conversation chat API', () => {
           turnId: 'turn-1',
           speakerId: 'p1',
           speakerName: 'Ryan',
-          modelId: 'deepseek-v4.1-flash',
+          modelId: 'deepseek-v4.1-flash-fast',
         }),
       },
     );
@@ -112,7 +112,7 @@ describe('conversation chat API', () => {
       speakerId: 'p1',
       speakerName: 'Ryan',
       turnId: 'turn-1',
-      modelId: 'deepseek-v4.1-flash',
+      modelId: 'deepseek-v4.1-flash-fast',
     });
 
     const list = await call(env, '/api/chats', { headers: { Cookie: cookie } });
